@@ -25,23 +25,13 @@ class _ArtistScreenState extends State<ArtistScreen> {
     widget.item.id,
     name: widget.item.title,
   );
-  Color _tint = const Color(0xFF3A3A44);
   bool _allSongs = false;
-
-  @override
-  void initState() {
-    super.initState();
-    ArtworkColors.of(widget.item.artTrack).then((c) {
-      if (!mounted || c.isEmpty) return;
-      setState(() => _tint = Color.lerp(c.first, Colors.black, 0.6)!);
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
     final backend = AppController.I.backend;
     final settings = AppController.I.settings;
-    // The artist page is always dark, over a tint taken from the portrait.
+    // The artist page is always dark.
     return Theme(
       data: buildTheme(Theme.of(context).brightness),
       child: Scaffold(
@@ -62,9 +52,6 @@ class _ArtistScreenState extends State<ArtistScreen> {
             );
             final songs = page?.topSongs ?? const <Track>[];
             final shown = _allSongs ? songs : songs.take(5).toList();
-            final width = MediaQuery.sizeOf(context).width;
-            final headerH = width.clamp(0.0, 560.0);
-
             return Stack(
               children: [
                 ListView(

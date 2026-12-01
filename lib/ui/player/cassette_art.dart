@@ -68,7 +68,6 @@ class _CassetteArtState extends State<CassetteArt>
   Widget build(BuildContext context) {
     final cols = _cols;
     final hue = cols == null ? context.hue : cols[0];
-    final hue2 = cols == null ? hue : (cols.length > 2 ? cols[2] : cols[1]);
     return AspectRatio(
       aspectRatio: 1,
       child: LayoutBuilder(

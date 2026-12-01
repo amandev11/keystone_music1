@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../backend/backend.dart';
 import '../../core/models.dart';
-import '../theme/styles.dart';
 import 'player_styles.dart' show playerHue;
 import '../theme/theme.dart';
 

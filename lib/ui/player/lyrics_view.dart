@@ -135,7 +135,6 @@ class _LyricsViewState extends State<LyricsView> {
       itemCount: l.lines.length,
       itemBuilder: (context, i) {
         final line = l.lines[i];
-        final active = !l.synced || i == _active;
         final past = l.synced && i < _active;
         if (line.text.isEmpty) return const SizedBox(height: 24);
         final bright = context.accent;
