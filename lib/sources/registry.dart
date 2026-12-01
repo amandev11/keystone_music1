@@ -71,10 +71,16 @@ class SourceRegistry {
 
     final primary = _byKind(track.kind);
     Playable? found;
+    MissingSourceConfiguration? missingConfiguration;
     try {
       found = await primary?.stream(TrackKeys.rawId(key), quality: quality);
+    } on MissingSourceConfiguration catch (e) {
+      missingConfiguration = e;
     } catch (_) {}
     found ??= await _matchElsewhere(track, quality: quality);
+    if (found == null && missingConfiguration != null) {
+      throw missingConfiguration;
+    }
     // Last resort for YouTube tracks on Windows: YouTube's own embedded player (see engine/yt_desktop_io.dart).
     if (found == null &&
         track.kind == SourceKind.youtube &&
@@ -107,6 +113,7 @@ class SourceRegistry {
 
   Future<Playable?> _matchElsewhere(Track wanted, {int? quality}) async {
     final query = '${wanted.artist} ${wanted.title}'.trim();
+    MissingSourceConfiguration? missingConfiguration;
     for (final source in sources) {
       if (source.kind == wanted.kind) continue;
       List<Track> candidates;
@@ -131,8 +138,11 @@ class SourceRegistry {
           quality: quality,
         );
         if (p != null) return p;
+      } on MissingSourceConfiguration catch (e) {
+        missingConfiguration = e;
       } catch (_) {}
     }
+    if (missingConfiguration != null) throw missingConfiguration;
     return null;
   }
 

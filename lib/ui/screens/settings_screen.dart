@@ -205,7 +205,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
       final path = await FilePicker.platform.saveFile(
         dialogTitle: 'Save backup',
-        fileName: 'aurora_backup.json',
+        fileName: 'keystone_backup.json',
         bytes: bytes,
       );
       if (path != null)
@@ -231,7 +231,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       msg.showSnackBar(SnackBar(content: Text('Restored $n playlists')));
     } catch (e) {
       msg.showSnackBar(
-        SnackBar(content: Text('That file is not an Aurora backup ($e)')),
+        SnackBar(content: Text('That file is not a Keystone backup ($e)')),
       );
     }
   }

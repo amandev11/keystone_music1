@@ -1,4 +1,4 @@
-# Progress Report - Aurora Flutter Security & Code Quality Audit
+# Progress Report - Keystone Security & Code Quality Audit
 
 ## Issues Found
 
@@ -47,6 +47,6 @@
 - [x] Fix jiosaavn.dart - remove hardcoded DES key
 - [x] Audit all other files for secrets
 - [x] Add .env.example template
-- [x] Add Secrets.validate() at startup (main.dart)
+- [x] Keep startup available without optional source secrets
 - [x] Verify no secrets remain (final check)
 - [x] Create final report

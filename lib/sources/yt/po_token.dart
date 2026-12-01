@@ -43,6 +43,12 @@ class PoTokenService {
   /// Starts BotGuard (once; renewed before the integrity token expires). Completes with false when unavailable.
   Future<bool> ensure() {
     if (!available) return Future.value(false);
+    final missing = Secrets.missingPoTokenKeys;
+    if (missing.isNotEmpty) {
+      lastError =
+          'Missing ${missing.join(' and ')}; YouTube PO-token features are unavailable.';
+      return Future.value(false);
+    }
     final stale = DateTime.now().difference(_bootedAt) > _ttl;
     if (_boot == null || stale) {
       _boot = _start().timeout(

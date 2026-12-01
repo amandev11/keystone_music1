@@ -493,7 +493,7 @@ class ProfileHubScreen extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'Aurora 2.0',
+                  'Keystone 2.0',
                   style: TextStyle(color: context.tertiaryText),
                 ),
               ),
@@ -1813,7 +1813,7 @@ class BackupHub extends StatelessWidget {
       );
       final path = await FilePicker.platform.saveFile(
         dialogTitle: 'Save backup',
-        fileName: 'aurora_backup.json',
+        fileName: 'keystone_backup.json',
         bytes: bytes,
       );
       if (path != null)
@@ -1838,7 +1838,7 @@ class BackupHub extends StatelessWidget {
       msg.showSnackBar(SnackBar(content: Text('Restored $n playlists')));
     } catch (e) {
       msg.showSnackBar(
-        SnackBar(content: Text('That file is not an Aurora backup ($e)')),
+        SnackBar(content: Text('That file is not a Keystone backup ($e)')),
       );
     }
   }

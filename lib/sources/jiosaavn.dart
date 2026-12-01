@@ -77,6 +77,11 @@ class JioSaavnSource implements MusicSource {
 
   @override
   Future<Playable?> stream(String rawId, {int? quality}) async {
+    if (Secrets.jiosaavnDesKey.isEmpty) {
+      throw const MissingSourceConfiguration(
+        'JioSaavn playback is unavailable: JIOSAAVN_DES_KEY is not configured.',
+      );
+    }
     final cached = _encrypted[rawId] ?? await _fetchDetails(rawId);
     if (cached == null) return null;
     final chosen = selectBestSaavnStream(

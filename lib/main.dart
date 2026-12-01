@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'app.dart';
-import 'core/secrets.dart';
 import 'ui/shell.dart';
 import 'ui/theme/styles.dart';
 import 'ui/theme/theme.dart';
@@ -51,9 +50,6 @@ class _BootState extends State<_Boot> {
   late Future<void> _ready = _start();
 
   Future<void> _start() async {
-    // Validate secrets before initializing the app.
-    Secrets.validate();
-
     // libmpv is only used on desktop/iOS; Android plays through the native Media3 engine.
     if (!kIsWeb && !isNativeAndroid) {
       try {

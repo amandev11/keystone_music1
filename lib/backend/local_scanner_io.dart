@@ -47,7 +47,7 @@ class LocalScanner {
   bool get _isIos => Platform.isIOS;
 
   /// iPhone: files are copied in here, because the picker hands out temporary paths and an app container
-  /// path changes between installs. Visible in the Files app under "Aurora" too.
+  /// path changes between installs. Visible in the Files app under "Keystone" too.
   Future<Directory> libraryDir() async {
     final base = await getApplicationDocumentsDirectory();
     final d = Directory('${base.path}/Music');

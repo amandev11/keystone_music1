@@ -210,7 +210,7 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<LibraryResult<MediaItem>> =
             Futures.immediateFuture(
                 LibraryResult.ofItem(
-                    browsableNode(MediaIds.ROOT, "Aurora", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
+                    browsableNode(MediaIds.ROOT, "Keystone", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
                     params,
                 )
             )
@@ -221,7 +221,7 @@ class PlaybackService : MediaLibraryService() {
             mediaId: String,
         ): ListenableFuture<LibraryResult<MediaItem>> = scope.future {
             val item = when (mediaId) {
-                MediaIds.ROOT -> browsableNode(MediaIds.ROOT, "Aurora", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
+                MediaIds.ROOT -> browsableNode(MediaIds.ROOT, "Keystone", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
                 MediaIds.SONGS -> browsableNode(MediaIds.SONGS, "Songs", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
                 MediaIds.ALBUMS -> browsableNode(MediaIds.ALBUMS, "Albums", MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS)
                 else -> library.resolve(mediaId)?.toMediaItem()

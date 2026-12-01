@@ -1,4 +1,4 @@
-# Security Audit Report - Aurora Flutter
+# Security Audit Report - Keystone
 
 **Date:** 2026-12-01
 **Auditor:** Claude Code
@@ -52,9 +52,9 @@ This audit identified **3 critical security vulnerabilities** involving hardcode
 
 Created a centralized secrets loader that:
 - Reads secrets from compile-time environment variables (`String.fromEnvironment`)
-- Provides clear placeholder values that fail validation at runtime
-- Includes `Secrets.validate()` to enforce configuration at startup
-- Logs security warnings when placeholders are detected
+- Leaves unset values empty so optional source capabilities can be disabled safely
+- Reports missing YouTube PO-token configuration in YouTube diagnostics
+- Reports missing JioSaavn decryption configuration when playback is requested
 
 ### 2. Updated Source Files
 
@@ -63,13 +63,13 @@ Created a centralized secrets loader that:
 | `lib/sources/yt/po_token.dart` | Import `secrets.dart`; replace `_apiKey` → `Secrets.poTokenApiKey`, `_requestKey` → `Secrets.poTokenRequestKey` |
 | `lib/sources/jiosaavn.dart` | Import `secrets.dart`; replace `_desKey` → `Secrets.jiosaavnDesKey` |
 
-### 3. Startup Validation (`lib/main.dart`)
+### 3. Startup Behavior (`lib/main.dart`)
 
-Added `Secrets.validate()` call in `_BootState._start()` to fail fast if secrets are not configured.
+Startup does not require music-source secrets; unavailable source features report configuration errors when used.
 
 ### 4. Developer Documentation (`.env.example`)
 
-Created template with instructions for setting up all required secrets via `--dart-define`.
+The template documents the optional source secrets and how to provide them via `--dart-define`.
 
 ---
 

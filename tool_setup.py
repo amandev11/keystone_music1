@@ -9,14 +9,33 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ROOT)
 
 FLUTTER = shutil.which("flutter") or "flutter"
+entry_files = ("lib/main.dart", "web/index.html")
+entry_contents = {}
+for path in entry_files:
+    with open(path, encoding="utf-8") as f:
+        entry_contents[path] = f.read()
+
 subprocess.check_call([
     FLUTTER, "create", "--project-name", "aurora_music", "--org", "com.aurora",
     "--platforms", "android,ios,macos,windows,linux,web", ".",
 ])
 
+# Flutter uses the Dart package name for generated desktop binary names.
+for platform in ("windows", "linux"):
+    cmake_path = os.path.join(ROOT, platform, "CMakeLists.txt")
+    cmake = open(cmake_path, encoding="utf-8").read()
+    cmake = re.sub(
+        r'set\(BINARY_NAME "[^"]+"\)',
+        'set(BINARY_NAME "Keystone")',
+        cmake,
+        count=1,
+    )
+    open(cmake_path, "w", encoding="utf-8").write(cmake)
+
 # Re-assert our own entry files that `flutter create` may have replaced.
-shutil.copyfile("template/main.dart", "lib/main.dart")
-shutil.copyfile("template/index.html", "web/index.html")
+for path, contents in entry_contents.items():
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(contents)
 
 NATIVE = os.path.join(ROOT, "native", "android")
 APP = os.path.join(ROOT, "android", "app")
@@ -38,6 +57,7 @@ shutil.copyfile(os.path.join(NATIVE, "proguard-rules.pro"), os.path.join(APP, "p
 # 2. Manifest: permissions, service, Android Auto, application class.
 manifest_path = os.path.join(MAIN, "AndroidManifest.xml")
 m = open(manifest_path, encoding="utf-8").read()
+m = re.sub(r'android:label="[^"]+"', 'android:label="Keystone"', m, count=1)
 perms = """
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

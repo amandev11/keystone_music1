@@ -3,9 +3,9 @@ name: Build all platforms
 # One workflow, every platform:
 #   Android + Chromebook : Keystone-android.apk   (one APK for phones and for Chromebooks - phones use arm64, x86_64
 #                                               Chromebooks use x64; install it from the Play-less "Files" app)
-#   iPhone / iPad        : Aurora-widget.ipa, Aurora-no-widget.ipa  (unsigned: install with AltStore / SideStore)
+#   iPhone / iPad        : Keystone-ios-widget.ipa, Keystone-ios-no-widget.ipa  (unsigned: install with AltStore / SideStore)
 #   macOS                : Keystone-macos.zip     (unsigned .app: right-click -> Open the first time)
-#   Windows              : Keystone-windows.zip   (unzip and run music.exe / aurora_music.exe)
+#   Windows              : Keystone-windows.zip   (unzip and run Keystone.exe)
 #   Linux / Chromebook   : Keystone-linux.tar.gz  (for ChromeOS "Linux development environment" and other Linux)
 #
 # Run it from the Actions tab ("Run workflow"). Tick "Publish a GitHub release" to also get a Releases page with
@@ -28,9 +28,43 @@ env:
   FLUTTER_CHANNEL: stable
 
 jobs:
+  quality:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  check-secrets:
+    name: Check repository secrets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify required repository secrets
+        env:
+          PO_TOKEN_API_KEY: ${{ secrets.PO_TOKEN_API_KEY }}
+          PO_TOKEN_REQUEST_KEY: ${{ secrets.PO_TOKEN_REQUEST_KEY }}
+          JIOSAAVN_DES_KEY: ${{ secrets.JIOSAAVN_DES_KEY }}
+        run: |
+          missing=()
+          [[ -n "$PO_TOKEN_API_KEY" ]] || missing+=(PO_TOKEN_API_KEY)
+          [[ -n "$PO_TOKEN_REQUEST_KEY" ]] || missing+=(PO_TOKEN_REQUEST_KEY)
+          [[ -n "$JIOSAAVN_DES_KEY" ]] || missing+=(JIOSAAVN_DES_KEY)
+          if ((${#missing[@]})); then
+            echo "::error::Missing required repository secrets: ${missing[*]}"
+            exit 1
+          fi
+
   android:
     name: Android + Chromebook (APK)
     runs-on: ubuntu-latest
+    needs: [quality, check-secrets]
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -61,6 +95,7 @@ jobs:
   ios:
     name: iPhone / iPad (unsigned IPA)
     runs-on: macos-latest
+    needs: [quality, check-secrets]
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -85,7 +120,7 @@ jobs:
             --dart-define=JIOSAAVN_DES_KEY=${{ secrets.JIOSAAVN_DES_KEY }}
           rm -rf Payload && mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qr Aurora-no-widget.ipa Payload
+          zip -qr Keystone-ios-no-widget.ipa Payload
           rm -rf Payload
       - name: Add the iOS widget
         id: widget
@@ -103,21 +138,22 @@ jobs:
           ldid -S"ios/AuroraWidget/AuroraWidget.entitlements" build/ios/iphoneos/Runner.app/PlugIns/AuroraWidget.appex/AuroraWidget
           rm -rf Payload && mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qr Aurora-widget.ipa Payload
+          zip -qr Keystone-ios-widget.ipa Payload
       - name: Widget build note
         if: ${{ steps.widget.outcome == 'failure' }}
-        run: echo "::warning::The widget build failed; only Aurora-no-widget.ipa was produced."
+        run: echo "::warning::The widget build failed; only Keystone-ios-no-widget.ipa was produced."
       - uses: actions/upload-artifact@v4
         with:
           name: Keystone-ios
           path: |
-            Aurora-no-widget.ipa
-            Aurora-widget.ipa
+            Keystone-ios-no-widget.ipa
+            Keystone-ios-widget.ipa
           if-no-files-found: error
 
   macos:
     name: macOS
     runs-on: macos-latest
+    needs: [quality, check-secrets]
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -130,9 +166,9 @@ jobs:
       - run: flutter pub get
       - run: |
           flutter build macos --release \
-        --dart-define=PO_TOKEN_API_KEY=${{ secrets.PO_TOKEN_API_KEY }} \
-        --dart-define=PO_TOKEN_REQUEST_KEY=${{ secrets.PO_TOKEN_REQUEST_KEY }} \
-        --dart-define=JIOSAAVN_DES_KEY=${{ secrets.JIOSAAVN_DES_KEY }}
+            --dart-define=PO_TOKEN_API_KEY=${{ secrets.PO_TOKEN_API_KEY }} \
+            --dart-define=PO_TOKEN_REQUEST_KEY=${{ secrets.PO_TOKEN_REQUEST_KEY }} \
+            --dart-define=JIOSAAVN_DES_KEY=${{ secrets.JIOSAAVN_DES_KEY }}
       - name: Zip the app
         run: |
           APP=$(ls -d build/macos/Build/Products/Release/*.app | head -n 1)
@@ -146,6 +182,7 @@ jobs:
   windows:
     name: Windows
     runs-on: windows-latest
+    needs: [quality, check-secrets]
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -158,10 +195,10 @@ jobs:
         run: python tool_setup.py
       - run: flutter pub get
       - run: |
-          flutter build windows --release ^
-        --dart-define=PO_TOKEN_API_KEY=${{ secrets.PO_TOKEN_API_KEY }} ^
-        --dart-define=PO_TOKEN_REQUEST_KEY=${{ secrets.PO_TOKEN_REQUEST_KEY }} ^
-        --dart-define=JIOSAAVN_DES_KEY=${{ secrets.JIOSAAVN_DES_KEY }}
+          flutter build windows --release `
+            --dart-define=PO_TOKEN_API_KEY=${{ secrets.PO_TOKEN_API_KEY }} `
+            --dart-define=PO_TOKEN_REQUEST_KEY=${{ secrets.PO_TOKEN_REQUEST_KEY }} `
+            --dart-define=JIOSAAVN_DES_KEY=${{ secrets.JIOSAAVN_DES_KEY }}
       - name: Zip the app
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath Keystone-windows.zip
@@ -174,6 +211,7 @@ jobs:
   linux:
     name: Linux / Chromebook (Linux environment)
     runs-on: ubuntu-latest
+    needs: [quality, check-secrets]
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -190,9 +228,9 @@ jobs:
       - run: flutter pub get
       - run: |
           flutter build linux --release \
-        --dart-define=PO_TOKEN_API_KEY=${{ secrets.PO_TOKEN_API_KEY }} \
-        --dart-define=PO_TOKEN_REQUEST_KEY=${{ secrets.PO_TOKEN_REQUEST_KEY }} \
-        --dart-define=JIOSAAVN_DES_KEY=${{ secrets.JIOSAAVN_DES_KEY }}
+            --dart-define=PO_TOKEN_API_KEY=${{ secrets.PO_TOKEN_API_KEY }} \
+            --dart-define=PO_TOKEN_REQUEST_KEY=${{ secrets.PO_TOKEN_REQUEST_KEY }} \
+            --dart-define=JIOSAAVN_DES_KEY=${{ secrets.JIOSAAVN_DES_KEY }}
       - name: Pack the bundle
         run: tar -C build/linux/x64/release/bundle -czf Keystone-linux.tar.gz .
       - uses: actions/upload-artifact@v4
@@ -215,6 +253,6 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}
-          name: Music ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build {0}', github.run_number) }}
+          name: Keystone ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build {0}', github.run_number) }}
           files: dist/*
           fail_on_unmatched_files: false

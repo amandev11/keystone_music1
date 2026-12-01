@@ -1,4 +1,4 @@
-# Aurora (Flutter)
+# Keystone (Flutter)
 
 Apple Music-style player for YouTube Music, JioSaavn and local files.
 Targets: Android (incl. Chromebook), iOS, macOS, Windows, Linux, web.
@@ -46,7 +46,7 @@ headroom on every engine, so loud masters or EQ boosts never clip into a speaker
 **YouTube quality** has an Auto mode that follows the measured download speed.
 
 ## Building iOS on GitHub (no Mac needed)
-`.github/workflows/build-all.yml` (Android, iPhone, macOS, Windows, Linux/Chromebook) builds `Aurora-no-widget.ipa` and `Aurora-widget.ipa` on a macOS runner. Install
+`.github/workflows/build-all.yml` (Android, iPhone, macOS, Windows, Linux/Chromebook) builds `Keystone-ios-no-widget.ipa` and `Keystone-ios-widget.ipa` on a macOS runner. Install
 with AltStore or SideStore using a free Apple ID (they refresh the 7-day signature automatically).
 
 ## Web notes
@@ -62,7 +62,7 @@ Derived from BitChord (GPL/AGPL) and links NewPipeExtractor (GPL-3) on Android: 
 
 
 ## v2 changes
-- App name is **Music**; icon from `assets/icon/icon.png` (generated for every platform by `python tool_setup.py`).
+- App name is **Keystone**; icon from `assets/icon/icon.png` (generated for every platform by `python tool_setup.py`).
   The icon is Apple's Music mark: personal use only, do not distribute.
 - Apple Music iOS 26 layout: Home (Top Picks, Recently Played, shelves), New, Library, Search (artist on top), artist pages, floating tab bar that collapses on scroll.
 - Equalizer: Settings > Equalizer (10 bands, presets). Works on Android and desktop/iOS (mpv). Not available on web.

@@ -1,5 +1,14 @@
 import '../core/models.dart';
 
+class MissingSourceConfiguration implements Exception {
+  const MissingSourceConfiguration(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// Something playable: a direct URL for just_audio, or a YouTube video id for the web IFrame player.
 class Playable {
   const Playable.url(this.url, {this.headers = const {}, this.kbps})

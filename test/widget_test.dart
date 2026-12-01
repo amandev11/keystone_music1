@@ -1,4 +1,4 @@
-// Basic widget test for Aurora Flutter app.
+// Basic widget test for Keystone.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';

@@ -363,7 +363,7 @@ class Settings extends ChangeNotifier {
   /// Returns the number of playlists touched.
   int importBackup(Map<String, dynamic> data) {
     if (data['app'] != 'aurora')
-      throw const FormatException('Not an Aurora backup');
+      throw const FormatException('Not a Keystone backup');
     final mine = playlists;
     var touched = 0;
     for (final raw in (data['playlists'] as List? ?? const [])) {
