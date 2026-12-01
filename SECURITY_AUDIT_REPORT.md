@@ -19,7 +19,7 @@ This audit identified **3 critical security vulnerabilities** involving hardcode
 | Detail | Value |
 |--------|-------|
 | **File** | `lib/sources/yt/po_token.dart` (line 22) |
-| **Secret** | `AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw` |
+| **Secret** | `[REDACTED - Google API Key]` |
 | **Type** | Google API Key (BotGuard PO Token service) |
 | **Risk** | API quota theft, billing abuse, service impersonation |
 | **Fix** | Moved to `Secrets.poTokenApiKey` via `--dart-define=PO_TOKEN_API_KEY` |
