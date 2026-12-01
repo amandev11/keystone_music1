@@ -74,7 +74,7 @@ class _VinylDeckState extends State<VinylDeck>
         // The record is the star: it fills most of the deck. Size is adjustable in Appearance.
         final size = AppController.I.settings.vinylSize.clamp(0.8, 1.15);
         final big = widget.big;
-        final record = big ? w * 0.82 : w * 0.38 * size;
+        final record = (big ? w * 0.82 : w * 0.38) * size;
         final center = big
             ? Offset(w * 0.3, w * 0.5)
             : Offset(w * 0.46, w * 0.54);

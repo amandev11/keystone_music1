@@ -365,7 +365,29 @@ class AppearanceScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (currentPlayerStyle() == PlayerStyle.vinyl)
+                const PanelLabel('Player background'),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    _chip(
+                      context,
+                      'Cover colours',
+                      s.playerBackground != 'black',
+                      () => s.playerBackground = 'coverColours',
+                      Icons.palette_outlined,
+                    ),
+                    _chip(
+                      context,
+                      'Black',
+                      s.playerBackground == 'black',
+                      () => s.playerBackground = 'black',
+                      Icons.dark_mode_outlined,
+                    ),
+                  ],
+                ),
+                if (currentPlayerStyle() == PlayerStyle.vinyl ||
+                    currentPlayerStyle() == PlayerStyle.bigVinyl)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Vinyl record size'),
