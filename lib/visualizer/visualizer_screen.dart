@@ -28,9 +28,9 @@ class VisualizerScreen extends StatefulWidget {
           opaque: true,
           transitionDuration: const Duration(milliseconds: 380),
           reverseTransitionDuration: const Duration(milliseconds: 260),
-          pageBuilder: (_, _, _) => const VisualizerScreen(),
-          transitionsBuilder: (_, a, _, child) =>
-              FadeTransition(opacity: a, child: child),
+          pageBuilder: (context, animation, secondaryAnimation) => const VisualizerScreen(),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+              FadeTransition(opacity: animation, child: child),
         ),
       );
 

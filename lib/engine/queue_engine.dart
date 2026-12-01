@@ -13,7 +13,7 @@ import 'automix/analyzer.dart';
 import 'automix/planner.dart';
 import 'ios_native_transport.dart';
 import 'just_audio_transport.dart';
-import 'media_kit_transport.dart';
+import 'media_kit_transport.dart' if (dart.library.html) 'media_kit_transport_stub.dart';
 import '../sources/yt_trace.dart';
 import 'transport.dart';
 import 'yt_desktop_stub.dart' if (dart.library.io) 'yt_desktop_io.dart';
