@@ -387,10 +387,11 @@ class QueueEngine {
       );
       return;
     }
-    var t0 = _transportFor(playable);
+    final Playable resolvedPlayable = playable;
+    var t0 = _transportFor(resolvedPlayable);
     if (t0 == null && _nativePool) {
       await _ensureAlt();
-      t0 = _transportFor(playable);
+      t0 = _transportFor(resolvedPlayable);
     }
     if (t0 == null) {
       await _onError('This source cannot be played on this platform.');
@@ -404,7 +405,7 @@ class QueueEngine {
     try {
       await _vol(transport, 1);
       try {
-        await transport.open(playable);
+        await transport.open(resolvedPlayable);
       } catch (first) {
         if (gen != _gen) return;
         YtTrace.log(
@@ -412,10 +413,10 @@ class QueueEngine {
         );
         // 1) the native engine / proxy failed: try a downloaded copy; 2) still failing: the old mpv method.
         var done = false;
-        final local = await localCopyFor(playable);
+        final local = await localCopyFor(resolvedPlayable);
         try {
           // No proxied copy (native downloads directly): simply try the native download once more.
-          await transport.open(local ?? playable);
+          await transport.open(local ?? resolvedPlayable);
           done = true;
         } catch (_) {}
         if (!done && track.isRemote) {
@@ -453,14 +454,14 @@ class QueueEngine {
           if (gen != _gen) return;
           if (_alt.isEmpty) throw first;
           final alt = _alt.firstWhere(
-            (t) => t.canPlay(playable),
+            (t) => t.canPlay(resolvedPlayable),
             orElse: () => _alt.first,
           );
           unawaited(transport.pause());
           transport = alt;
           _active = alt;
           await _vol(alt, 1);
-          await alt.open(playable);
+          await alt.open(resolvedPlayable);
           done = true;
         }
         if (!done) throw first;
