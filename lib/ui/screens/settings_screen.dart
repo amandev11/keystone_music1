@@ -21,7 +21,6 @@ import '../../core/network_quality.dart';
 import '../../core/settings.dart';
 import '../theme/theme.dart';
 import 'diagnostics_screen.dart';
-import '../widgets/common.dart';
 import 'equalizer_screen.dart';
 import 'appearance_screen.dart';
 import 'downloads_screen.dart';

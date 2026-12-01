@@ -231,7 +231,6 @@ class SongShelf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final backend = AppController.I.backend;
     final tracks = [
       for (final i in items)
         if (i.track != null) i.track!,
@@ -402,7 +401,6 @@ class TrackShelf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final backend = AppController.I.backend;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

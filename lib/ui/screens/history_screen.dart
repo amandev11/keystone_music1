@@ -23,7 +23,6 @@ class HistoryScreen extends StatelessWidget {
           message: 'Songs you play show up here.',
         );
       }
-      final backend = AppController.I.backend;
       return ListView(
         padding: const EdgeInsets.only(bottom: kListBottomPad, top: 8),
         children: [

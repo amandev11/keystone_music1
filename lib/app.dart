@@ -123,12 +123,10 @@ class AppController {
       }
       lastDj = settings.djStyle;
     });
-    _listenTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+    Timer.periodic(const Duration(seconds: 5), (_) {
       if (backend.snapshot.value.isPlaying) settings.listenedMs += 5000;
     });
   }
-
-  Timer? _listenTimer;
 
   // ---- Sleep timer: pauses after a set time (fading out over the last 15 s) or when the current song ends ----
 

@@ -78,8 +78,6 @@ class DartBackend implements Backend {
   DateTime _lvAt = DateTime.fromMillisecondsSinceEpoch(0);
   Timer? _frameTimer;
   double _phase = 0;
-  _MediaSessionHandler? _session;
-
   @override
   Future<void> init() async {
     if (_useNativeIos) {
@@ -98,7 +96,7 @@ class DartBackend implements Backend {
     if (_useNativeIos && nativeOnlyYoutube) {
       _startNativeNowPlaying();
     } else {
-      _session = await _MediaSessionHandler.tryCreate(this);
+      await _MediaSessionHandler.tryCreate(this);
     }
     unawaited(_rescan());
   }

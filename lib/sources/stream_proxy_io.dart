@@ -15,7 +15,6 @@ import 'source.dart';
 /// range requests, and the audio engine cannot open them directly. So the song is downloaded here, with
 /// the right headers, into a temporary file (a few MB, about a second) and the engine plays that file:
 /// a plain local file always opens, seeks instantly and decodes fine for Automix analysis.
-const _chunk = 4 * 1024 * 1024;
 const _piece = 1024 * 1024;
 const _parallel = 4;
 const _keepFiles = 15;

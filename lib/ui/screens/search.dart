@@ -336,7 +336,6 @@ class _SearchScreenState extends State<SearchScreen> {
     List<Track> songs,
     SearchBundle b,
   ) {
-    final backend = AppController.I.backend;
     if (songs.isEmpty && b.isEmpty) {
       return [
         Padding(

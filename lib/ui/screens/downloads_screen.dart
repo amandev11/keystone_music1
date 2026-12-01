@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../app.dart';
 import '../../core/downloads.dart';
-import '../../core/models.dart';
 import '../theme/theme.dart';
 import '../widgets/artwork.dart';
 import '../widgets/common.dart';

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
-import '../../core/models.dart';
 import '../../core/recommender.dart';
 import '../theme/theme.dart';
 import '../widgets/common.dart';
