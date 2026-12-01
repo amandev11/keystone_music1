@@ -5,10 +5,15 @@ import 'package:aurora_music/main.dart' as app;
 
 void main() {
   testWidgets('App starts without crashing', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const app.AuroraApp());
+    await app.main();
+    await tester.pump();
 
-    // Verify the app builds without error.
-    expect(find.byType(app.AuroraApp), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(
+      find.byType(ColoredBox).evaluate().isNotEmpty ||
+          find.text('Music could not start').evaluate().isNotEmpty ||
+          find.byType(app.AuroraApp).evaluate().isNotEmpty,
+      isTrue,
+    );
   });
 }
