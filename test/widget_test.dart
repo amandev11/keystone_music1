@@ -8,6 +8,8 @@ void main() {
   testWidgets('App starts without crashing', (WidgetTester tester) async {
     await app.main();
     await tester.pump();
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pump();
 
     expect(tester.takeException(), isNull);
     expect(
