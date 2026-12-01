@@ -371,7 +371,7 @@ class QueueEngine {
     _publishProgress(0, track.durationMs);
 
     if (fresh) _registry.forget(track.mediaId);
-    Playable? playable;
+    final Playable? playable;
     try {
       playable = await _playableFor(track);
     } on MissingSourceConfiguration catch (e) {
