@@ -599,6 +599,10 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Background shared by every full-screen player style.
+  String get playerBackground => _prefs.getString('playerBackground') ?? 'coverColours';
+  set playerBackground(String v) => _set('playerBackground', v);
+
   // Custom style choices (only used while the Custom style is selected).
   String get customNav => _prefs.getString('cNav') ?? 'floatingPill';
   set customNav(String v) => _set('cNav', v);

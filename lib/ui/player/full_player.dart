@@ -65,26 +65,30 @@ class _FullPlayerState extends State<FullPlayer> {
   @override
   Widget build(BuildContext context) {
     final backend = AppController.I.backend;
-    return ValueListenableBuilder<Snapshot>(
+    return ListenableBuilder(
+      listenable: AppController.I.settings,
+      builder: (context, _) => ValueListenableBuilder<Snapshot>(
       valueListenable: backend.snapshot,
       builder: (context, snap, _) {
         final track = snap.current;
         final wide = MediaQuery.sizeOf(context).width >= 900;
         final ps = currentPlayerStyle();
+        final blackBackground = AppController.I.settings.playerBackground == 'black';
         return Stack(
           fit: StackFit.expand,
           children: [
-            if (ps == PlayerStyle.poster)
+            if (blackBackground)
+              const ColoredBox(color: Colors.black)
+            else if (ps == PlayerStyle.poster)
               PosterBackdrop(track: track)
             else if (ps == PlayerStyle.grain)
               GrainBackdrop(track: track)
             else if (ps == PlayerStyle.bigVinyl)
               FlatBackdrop(track: track)
-            else if (ps == PlayerStyle.retroCd)
-              const ColoredBox(color: Color(0xFF008080))
             else
               MeshBackground(track: track, frame: backend.frame),
-            if (ps != PlayerStyle.poster &&
+            if (!blackBackground &&
+                ps != PlayerStyle.poster &&
                 ps != PlayerStyle.editorial &&
                 AppController.I.settings.particles &&
                 !AppController.I.settings.lightEffects)
@@ -99,6 +103,7 @@ class _FullPlayerState extends State<FullPlayer> {
           ],
         );
       },
+      ),
     );
   }
 
