@@ -129,7 +129,7 @@ jobs:
         run: python3 tool_setup.py
       - run: flutter pub get
       - run: |
-      flutter build macos --release \
+          flutter build macos --release \
         --dart-define=PO_TOKEN_API_KEY=${{ secrets.PO_TOKEN_API_KEY }} \
         --dart-define=PO_TOKEN_REQUEST_KEY=${{ secrets.PO_TOKEN_REQUEST_KEY }} \
         --dart-define=JIOSAAVN_DES_KEY=${{ secrets.JIOSAAVN_DES_KEY }}
@@ -158,7 +158,7 @@ jobs:
         run: python tool_setup.py
       - run: flutter pub get
       - run: |
-      flutter build windows --release ^
+          flutter build windows --release ^
         --dart-define=PO_TOKEN_API_KEY=${{ secrets.PO_TOKEN_API_KEY }} ^
         --dart-define=PO_TOKEN_REQUEST_KEY=${{ secrets.PO_TOKEN_REQUEST_KEY }} ^
         --dart-define=JIOSAAVN_DES_KEY=${{ secrets.JIOSAAVN_DES_KEY }}
@@ -189,7 +189,7 @@ jobs:
         run: python3 tool_setup.py
       - run: flutter pub get
       - run: |
-      flutter build linux --release \
+          flutter build linux --release \
         --dart-define=PO_TOKEN_API_KEY=${{ secrets.PO_TOKEN_API_KEY }} \
         --dart-define=PO_TOKEN_REQUEST_KEY=${{ secrets.PO_TOKEN_REQUEST_KEY }} \
         --dart-define=JIOSAAVN_DES_KEY=${{ secrets.JIOSAAVN_DES_KEY }}
