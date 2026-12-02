@@ -65,7 +65,7 @@ void main() {
     final app = _Controller(await Settings.load());
     AppController.I = app;
     app.settings.deskPlayer = false;
-    (app.backend as _Backend).snapshot.value = const Snapshot(currentIndex: 0, queue: [Track(mediaId: 'local:test', title: 'Test', artist: 'Artist')]);
+    app.backend.snapshot.value = const Snapshot(currentIndex: 0, queue: [Track(mediaId: 'local:test', title: 'Test', artist: 'Artist')]);
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: PlayerHost(
       miniRect: (_) => const Rect.fromLTWH(20, 500, 600, 64), child: const SizedBox.expand(),
     ))));
