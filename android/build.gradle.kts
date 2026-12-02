@@ -6,16 +6,11 @@ allprojects {
 }
 
 subprojects {
-    afterEvaluate {
-        val android = extensions.findByName("android")
-        if (android is com.android.build.gradle.BaseExtension) {
-            val jvmTarget =
-                org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(
-                    android.compileOptions.targetCompatibility.toString()
-                )
-            tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-                compilerOptions.jvmTarget.set(jvmTarget)
-            }
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+        val javaTarget =
+            tasks.named<JavaCompile>(name.replace("Kotlin", "JavaWithJavac")).get().targetCompatibility
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(javaTarget))
         }
     }
     tasks.withType<JavaCompile> {
