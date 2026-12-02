@@ -62,6 +62,9 @@ jobs:
       - name: Resolve Flutter dependencies
         if: matrix.language == 'java-kotlin' || matrix.language == 'swift'
         run: flutter pub get
+      - name: Prepare macOS Xcode configuration
+        if: matrix.language == 'swift'
+        run: flutter build macos --config-only
       - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
@@ -71,5 +74,9 @@ jobs:
         run: flutter build apk --debug
       - name: Build macOS sources for CodeQL
         if: matrix.language == 'swift'
-        run: flutter build macos --debug
+        run: |
+          cd macos
+          pod install
+          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Debug \
+            -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO clean build
       - uses: github/codeql-action/analyze@v4
