@@ -1,5 +1,10 @@
 # Player controls design
 
+## Approved follow-up (2026-12-02)
+Slow drags must track across the mini-player fade and settle on release or cancellation. Preserve taps and flings. The Glass Listen Now header follows cover colours without reducing readability and falls back to the theme surface without art.
+
+Big vinyl gets independent 60%–160% size, X/Y offsets and a right-side flip including the arm but not reflecting cover text. Vinyl keeps its existing range and gains Original, Wood, Acrylic, Album cover, Tinted glass, Clear glass and None bases. Show only the active style’s controls and preserve both sets across restarts. Extend Appearance instead of adding a separate editor. These requirements supersede the shared size range below.
+
 ## Approved scope
 Show the size slider for both Vinyl and Big vinyl, hidden for other players. Add Background choices Cover colours and Black for every player. Make all existing player choices available with Custom UI style. Persist preferences across restarts.
 

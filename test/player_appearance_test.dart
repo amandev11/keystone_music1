@@ -48,6 +48,19 @@ void main() {
       expect(find.text('Vinyl record size'),
           style == PlayerStyle.vinyl || style == PlayerStyle.bigVinyl
               ? findsOneWidget : findsNothing);
+      for (final label in ['Horizontal position', 'Vertical position', 'Flip to right']) {
+        expect(find.text(label), style == PlayerStyle.bigVinyl ? findsOneWidget : findsNothing);
+      }
+      for (final label in ['Original', 'Wood', 'Acrylic', 'Album cover', 'Tinted glass', 'Clear glass']) {
+        expect(find.text(label), style == PlayerStyle.vinyl ? findsOneWidget : findsNothing);
+      }
+      if (style == PlayerStyle.bigVinyl || style == PlayerStyle.vinyl) {
+        final slider = tester.widget<Slider>(find.descendant(
+          of: find.widgetWithText(ListTile, 'Vinyl record size'), matching: find.byType(Slider),
+        ));
+        expect(slider.min, style == PlayerStyle.bigVinyl ? 0.6 : 0.8);
+        expect(slider.max, style == PlayerStyle.bigVinyl ? 1.6 : 1.15);
+      }
       expect(find.text('Cover colours'), findsNWidgets(2));
       expect(find.text('Black'), findsOneWidget);
     }

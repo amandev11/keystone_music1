@@ -2,6 +2,9 @@ import 'package:aurora_music/app.dart';
 import 'package:aurora_music/backend/backend.dart';
 import 'package:aurora_music/core/models.dart';
 import 'package:aurora_music/core/settings.dart';
+import 'package:aurora_music/ui/player/player_sheet.dart';
+import 'package:aurora_music/ui/widgets/apple.dart';
+import 'package:flutter/cupertino.dart' show CupertinoSliverNavigationBar;
 import 'package:aurora_music/ui/player/full_player.dart';
 import 'package:aurora_music/ui/player/sheet_controller.dart';
 import 'package:aurora_music/ui/player/mesh_background.dart';
@@ -40,7 +43,7 @@ class _Controller implements AppController {
   @override
   final Settings settings;
   @override
-  final Backend backend = _Backend();
+  final _Backend backend = _Backend();
   @override
   late final PositionClock clock;
   @override
@@ -54,6 +57,48 @@ class _Controller implements AppController {
 }
 
 void main() {
+  testWidgets('Slow pull tracks through the crossfade and settles', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final app = _Controller(await Settings.load());
+    AppController.I = app;
+    app.settings.deskPlayer = false;
+    app.backend.snapshot.value = const Snapshot(currentIndex: 0, queue: [Track(mediaId: 'local:test', title: 'Test', artist: 'Artist')]);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: PlayerHost(
+      miniRect: (_) => const Rect.fromLTWH(20, 500, 600, 64), child: const SizedBox.expand(),
+    ))));
+    final drag = await tester.startGesture(const Offset(140, 530));
+    for (var i = 0; i < 20; i++) {
+      await drag.moveBy(const Offset(0, -20));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await drag.up();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(tester.widget<FullPlayer>(find.byType(FullPlayer)).sheet.value, closeTo(1, 0.001));
+    await tester.pumpWidget(const SizedBox());
+    app.clock.dispose();
+  });
+
+  testWidgets('Glass title responds to artwork changes and clearing', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final app = _Controller(await Settings.load());
+    AppController.I = app;
+    await tester.pumpWidget(MaterialApp(home: LargeTitlePage(title: 'Listen Now', child: ListView())));
+    Color? surface() => tester.widget<CupertinoSliverNavigationBar>(find.byType(CupertinoSliverNavigationBar)).backgroundColor;
+    final fallback = surface();
+    app.tint.value = Colors.red;
+    await tester.pump();
+    final red = surface();
+    expect(red, isNot(fallback));
+    app.tint.value = Colors.blue;
+    await tester.pump();
+    expect(surface(), isNot(red));
+    app.tint.value = null;
+    await tester.pump();
+    expect(surface(), fallback);
+    await tester.pumpWidget(const SizedBox());
+    app.clock.dispose();
+  });
   testWidgets('Every player switches backgrounds live with missing artwork', (tester) async {
     SharedPreferences.setMockInitialValues({'deskPlayer': false});
     final settings = await Settings.load();
