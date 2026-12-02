@@ -78,5 +78,5 @@ jobs:
           cd macos
           pod install
           xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Debug \
-            -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO clean build
+            -destination 'platform=macOS,name=Any Mac' CODE_SIGNING_ALLOWED=NO clean build
       - uses: github/codeql-action/analyze@v4
