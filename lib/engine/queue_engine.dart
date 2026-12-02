@@ -100,6 +100,10 @@ class QueueEngine {
 
   /// What the DJ is doing right now ("Mixing into ... · beat-matched"); null when nothing is blending.
   final ValueNotifier<String?> mixInfo = ValueNotifier<String?>(null);
+
+  /// Crossfade blend progress 0..1 during automix; null when not blending.
+  final ValueNotifier<double?> blendProgress = ValueNotifier<double?>(null);
+
   double automixSeconds = 8;
   bool _fading = false;
   Timer? _fadeTimer;
@@ -749,6 +753,7 @@ class QueueEngine {
       }
       tick++;
       final lin = (clock.elapsedMilliseconds / total).clamp(0.0, 1.0);
+      blendProgress.value = lin;
       final x = lin * lin * lin * (lin * (lin * 6 - 15) + 10); // smootherstep: very gentle start and finish, equal power between
       final trim = plan.bTrim + (1 - plan.bTrim) * lin;
       unawaited(_vol(out, cos(x * pi / 2)));
@@ -821,6 +826,7 @@ class QueueEngine {
         _fadeIn = null;
         _fading = false;
         mixInfo.value = null;
+        blendProgress.value = null;
       }
     });
   }

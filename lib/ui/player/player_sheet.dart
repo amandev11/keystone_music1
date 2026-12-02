@@ -274,7 +274,7 @@ class _MiniPlayer extends StatelessWidget {
   }
 }
 
-/// The mini player's extra button, chosen in Appearance: like, next, previous, add to playlist or output.
+/// The mini player's extra button, chosen in Appearance: like, next, previous, add to playlist, queue or output.
 class _MiniAction extends StatelessWidget {
   const _MiniAction({required this.track, required this.snap});
   final Track track;
@@ -301,6 +301,11 @@ class _MiniAction extends StatelessWidget {
             return IconButton(
               onPressed: () => addToPlaylistDialog(context, track),
               icon: const Icon(Icons.playlist_add_rounded, size: 26),
+            );
+          case 'queue':
+            return IconButton(
+              onPressed: () => AppController.I.playerSheetController.expand(),
+              icon: const Icon(Icons.queue_music_rounded, size: 26),
             );
           case 'output':
             return IconButton(

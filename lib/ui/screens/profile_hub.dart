@@ -608,6 +608,7 @@ class AppearanceHub extends StatelessWidget {
     ('next', Icons.skip_next_rounded, 'Next track'),
     ('previous', Icons.skip_previous_rounded, 'Previous track'),
     ('playlist', Icons.playlist_add_rounded, 'Add to playlist'),
+    ('queue', Icons.queue_music_rounded, 'Queue'),
     ('output', Icons.airplay_rounded, 'Audio output'),
   ];
 

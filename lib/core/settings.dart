@@ -79,6 +79,13 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Show the sound-wave visualizer (BeatVisualizer) in the full player.
+  bool get showVisualizer => _prefs.getBool('showVisualizer') ?? true;
+  set showVisualizer(bool v) {
+    _prefs.setBool('showVisualizer', v);
+    notifyListeners();
+  }
+
   /// Round-thumb slider (like Instagram / WhatsApp voice notes): thin track, dot that grows under the finger and a
   /// time bubble while dragging. Off keeps the classic thick bar.
   bool get thumbSlider => _prefs.getBool('thumbSlider') ?? true;

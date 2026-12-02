@@ -326,6 +326,8 @@ class _ArtistScreenState extends State<ArtistScreen> {
                           size: 124,
                         ),
                     ],
+                      ],
+                    ],
                   ],
                 ),
                 // Floating glass buttons, as in the system back/share controls.

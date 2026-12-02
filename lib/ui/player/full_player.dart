@@ -189,10 +189,33 @@ class _FullPlayerState extends State<FullPlayer> {
                     scale: 1 + 0.012 * backend.frame.envelope,
                     child: child,
                   ),
-                  child: PlayerArt(
-                    style: currentPlayerStyle(),
-                    track: track,
-                    playing: snap.isPlaying,
+                  child: ValueListenableBuilder<double?>(
+                    valueListenable: backend.blendProgress,
+                    builder: (context, blend, _) {
+                      final nextIdx = snap.currentIndex + 1;
+                      final hasNext = nextIdx >= 0 && nextIdx < snap.queue.length && track != null;
+                      final nextTrack = hasNext ? snap.queue[nextIdx] : null;
+                      return Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          PlayerArt(
+                            style: currentPlayerStyle(),
+                            track: track,
+                            playing: snap.isPlaying,
+                          ),
+                          if (blend != null && blend > 0 && nextTrack != null)
+                            AnimatedOpacity(
+                              duration: const Duration(milliseconds: 100),
+                              opacity: blend,
+                              child: PlayerArt(
+                                style: currentPlayerStyle(),
+                                track: nextTrack,
+                                playing: true,
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
@@ -258,6 +281,17 @@ class _FullPlayerState extends State<FullPlayer> {
           ),
           _mixChip(),
           const SizedBox(height: 10),
+          ValueListenableBuilder<bool>(
+            valueListenable: AppController.I.settings,
+            builder: (context, _, __) => AppController.I.settings.showVisualizer
+                ? Column(
+                    children: [
+                      const SizedBox(height: 10),
+                      BeatVisualizer(frame: backend.frame, height: 40),
+                    ],
+                  )
+                : const SizedBox.shrink(),
+          ),
           LyricPreview(track: track),
           const SizedBox(height: 6),
           const SizedBox(width: double.infinity, child: Scrubber()),
@@ -318,10 +352,33 @@ class _FullPlayerState extends State<FullPlayer> {
                 _pane == _Pane.lyrics,
                 () => _toggle(_Pane.lyrics),
               ),
-              _roundTool(
-                Icons.auto_awesome_outlined,
-                false,
-                () => VisualizerScreen.open(context),
+              ValueListenableBuilder<bool>(
+                valueListenable: AppController.I.settings,
+                builder: (context, _, __) => _roundTool(
+                  Icons.auto_awesome_outlined,
+                  AppController.I.settings.showVisualizer,
+                  () => AppController.I.settings.showVisualizer = !AppController.I.settings.showVisualizer,
+                ),
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: AppController.I.backend.spatial,
+                builder: (context, spatialOn, _) => _roundTool(
+                  Icons.surround_sound_outlined,
+                  spatialOn && AppController.I.backend.spatialAvailable,
+                  () {
+                    if (!AppController.I.backend.spatialAvailable) {
+                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Spatial audio is not available on this device or platform.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    AppController.I.backend.toggleSpatial();
+                  },
+                ),
               ),
               GestureDetector(
                 onTap: () => showOutputDialog(context),
@@ -357,6 +414,7 @@ class _FullPlayerState extends State<FullPlayer> {
     final src = track == null
         ? ''
         : (track.album.isNotEmpty ? track.album : track.title);
+    final showViz = AppController.I.settings.showVisualizer;
     final Widget right = switch (_pane) {
       _Pane.lyrics => Column(
         children: [
@@ -498,6 +556,10 @@ class _FullPlayerState extends State<FullPlayer> {
               ),
             ],
           ),
+          if (showViz) ...[
+            const SizedBox(height: 18),
+            BeatVisualizer(frame: backend.frame, height: 40),
+          ],
         ],
       ),
     };
@@ -522,10 +584,33 @@ class _FullPlayerState extends State<FullPlayer> {
                             scale: 1 + 0.012 * backend.frame.envelope,
                             child: child,
                           ),
-                          child: PlayerArt(
-                            style: currentPlayerStyle(),
-                            track: track,
-                            playing: snap.isPlaying,
+                          child: ValueListenableBuilder<double?>(
+                            valueListenable: backend.blendProgress,
+                            builder: (context, blend, _) {
+                              final nextIdx = snap.currentIndex + 1;
+                              final hasNext = nextIdx >= 0 && nextIdx < snap.queue.length && track != null;
+                              final nextTrack = hasNext ? snap.queue[nextIdx] : null;
+                              return Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  PlayerArt(
+                                    style: currentPlayerStyle(),
+                                    track: track,
+                                    playing: snap.isPlaying,
+                                  ),
+                                  if (blend != null && blend > 0 && nextTrack != null)
+                                    AnimatedOpacity(
+                                      duration: const Duration(milliseconds: 100),
+                                      opacity: blend,
+                                      child: PlayerArt(
+                                        style: currentPlayerStyle(),
+                                        track: nextTrack,
+                                        playing: true,
+                                      ),
+                                    ),
+                                ],
+                              );
+                            },
                           ),
                         ),
                       ),
@@ -547,6 +632,34 @@ class _FullPlayerState extends State<FullPlayer> {
                 Icons.format_quote_rounded,
                 _pane == _Pane.lyrics,
                 () => _toggle(_Pane.lyrics),
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: AppController.I.settings,
+                builder: (context, _, __) => _roundTool(
+                  Icons.auto_awesome_outlined,
+                  AppController.I.settings.showVisualizer,
+                  () => AppController.I.settings.showVisualizer = !AppController.I.settings.showVisualizer,
+                ),
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: AppController.I.backend.spatial,
+                builder: (context, spatialOn, _) => _roundTool(
+                  Icons.surround_sound_outlined,
+                  spatialOn && AppController.I.backend.spatialAvailable,
+                  () {
+                    if (!AppController.I.backend.spatialAvailable) {
+                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Spatial audio is not available on this device or platform.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    AppController.I.backend.toggleSpatial();
+                  },
+                ),
               ),
               Column(
                 mainAxisSize: MainAxisSize.min,
@@ -653,11 +766,12 @@ class _FullPlayerState extends State<FullPlayer> {
 
   Widget _nowPlaying(Snapshot snap, Track? track) {
     final backend = AppController.I.backend;
+    final showViz = AppController.I.settings.showVisualizer;
     if (currentPlayerStyle() == PlayerStyle.poster) {
       // The artwork is the whole background; keep the beat visualizer low on the screen.
       return Column(
         mainAxisAlignment: MainAxisAlignment.end,
-        children: [BeatVisualizer(frame: backend.frame, height: 40)],
+        children: [if (showViz) BeatVisualizer(frame: backend.frame, height: 40)],
       );
     }
     return Column(
@@ -676,17 +790,42 @@ class _FullPlayerState extends State<FullPlayer> {
                   scale: 1 + 0.018 * backend.frame.envelope,
                   child: child,
                 ),
-                child: PlayerArt(
-                  style: currentPlayerStyle(),
-                  track: track,
-                  playing: snap.isPlaying,
+                child: ValueListenableBuilder<double?>(
+                  valueListenable: backend.blendProgress,
+                  builder: (context, blend, _) {
+                    final nextIdx = snap.currentIndex + 1;
+                    final hasNext = nextIdx >= 0 && nextIdx < snap.queue.length && track != null;
+                    final nextTrack = hasNext ? snap.queue[nextIdx] : null;
+                    return Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        PlayerArt(
+                          style: currentPlayerStyle(),
+                          track: track,
+                          playing: snap.isPlaying,
+                        ),
+                        if (blend != null && blend > 0 && nextTrack != null)
+                          AnimatedOpacity(
+                            duration: const Duration(milliseconds: 100),
+                            opacity: blend,
+                            child: PlayerArt(
+                              style: currentPlayerStyle(),
+                              track: nextTrack,
+                              playing: true,
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 18),
-        BeatVisualizer(frame: backend.frame, height: 40),
+        if (showViz) ...[
+          const SizedBox(height: 18),
+          BeatVisualizer(frame: backend.frame, height: 40),
+        ],
       ],
     );
   }
@@ -800,7 +939,13 @@ class _FullPlayerState extends State<FullPlayer> {
         if (track != null)
           Theme(
             data: ThemeData.dark(),
-            child: TrackMenu(track: track),
+            child: Container(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: Color(0x33FFFFFF),
+              ),
+              child: TrackMenu(track: track),
+            ),
           ),
       ],
     );
@@ -848,6 +993,7 @@ class _FullPlayerState extends State<FullPlayer> {
 
   Widget _toolbar() {
     final backend = AppController.I.backend;
+    final settings = AppController.I.settings;
     return ValueListenableBuilder<bool>(
       valueListenable: backend.spatial,
       builder: (context, spatialOn, _) => Row(
@@ -880,8 +1026,8 @@ class _FullPlayerState extends State<FullPlayer> {
           _toolButton(
             Icons.auto_awesome_outlined,
             'Visualizer',
-            false,
-            () => VisualizerScreen.open(context),
+            settings.showVisualizer,
+            () => settings.showVisualizer = !settings.showVisualizer,
           ),
           _toolButton(
             Icons.speaker_group_outlined,
@@ -1005,6 +1151,33 @@ class _FullPlayerState extends State<FullPlayer> {
               ),
             ),
     ),
+  );
+
+  /// Next track artwork during crossfade - shows the upcoming cover fading in.
+  Widget _mixArtwork(Snapshot snap, Track? track) => ValueListenableBuilder<String?>(
+    valueListenable: AppController.I.backend.mixInfo,
+    builder: (context, v, _) {
+      if (v == null) return const SizedBox.shrink();
+      final nextIdx = snap.currentIndex + 1;
+      if (nextIdx < 0 || nextIdx >= snap.queue.length) return const SizedBox.shrink();
+      final nextTrack = snap.queue[nextIdx];
+      return AnimatedOpacity(
+        duration: const Duration(milliseconds: 500),
+        opacity: 1.0,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Artwork(
+              nextTrack,
+              size: 48,
+              radius: 8,
+              px: 160,
+            ),
+          ),
+        ),
+      );
+    },
   );
 
   Widget _toolButton(

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../app.dart';
 import '../../core/app_icons.dart';
+import '../../core/models.dart';
 import '../../platform/app_icon.dart';
 import '../theme/styles.dart';
 import '../theme/theme.dart';
 import '../widgets/page_header.dart';
+import 'player/player_styles.dart';
 
 /// Everything about how the app looks: light/dark, one of six styles, accent colour, player layout, app icon.
 /// Choices are stored in Settings only; playlists, history and downloads are never touched.
@@ -365,6 +367,9 @@ class AppearanceScreen extends StatelessWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 16),
+                _PlayerStylesPreview(),
+                const SizedBox(height: 16),
                 const PanelLabel('Player background'),
                 Wrap(
                   spacing: 10,
@@ -582,6 +587,19 @@ class AppearanceScreen extends StatelessWidget {
                   ),
                   value: s.waveformBar,
                   onChanged: (v) => s.waveformBar = v,
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(
+                    'Sound-wave visualizer in player',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    'Shows beat bars under the artwork',
+                    style: TextStyle(color: context.secondaryText),
+                  ),
+                  value: s.showVisualizer,
+                  onChanged: (v) => s.showVisualizer = v,
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -955,6 +973,116 @@ class _NavMock extends StatelessWidget {
       ),
       child: dots,
     );
+  }
+}
+
+class _PlayerStylesPreview extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final track = Track(
+      mediaId: 'preview',
+      title: 'Preview Track',
+      artist: 'Preview Artist',
+      album: 'Preview Album',
+      artUrl: 'https://picsum.photos/seed/aurora/400/400.jpg',
+    );
+    final styles = PlayerStyle.values;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const PanelLabel('Player styles preview'),
+        const Text(
+          'Horizontal scroll to compare all player styles',
+          style: TextStyle(color: Colors.white54, fontSize: 12),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 220,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            itemCount: styles.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 16),
+            itemBuilder: (context, i) {
+              final style = styles[i];
+              final selected = currentPlayerStyle() == style;
+              return GestureDetector(
+                onTap: () => AppController.I.settings.playerStyle = style.name,
+                child: Container(
+                  width: 180,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: selected
+                        ? Border.all(color: context.accent, width: 2.5)
+                        : Border.all(color: Colors.white12, width: 1),
+                    color: Colors.white.withValues(alpha: 0.03),
+                  ),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: PlayerArt(
+                            style: style,
+                            track: track,
+                            playing: true,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? context.accent.withValues(alpha: 0.2)
+                              : Colors.transparent,
+                          borderRadius: const BorderRadius.only(
+                            bottomLeft: Radius.circular(16),
+                            bottomRight: Radius.circular(16),
+                          ),
+                        ),
+                        child: Text(
+                          _styleLabel(style),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                            color: selected ? context.accent : Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _styleLabel(PlayerStyle style) {
+    switch (style) {
+      case PlayerStyle.classic:
+        return 'Classic';
+      case PlayerStyle.vinyl:
+        return 'Vinyl';
+      case PlayerStyle.orbit:
+        return 'Orbit';
+      case PlayerStyle.poster:
+        return 'Poster';
+      case PlayerStyle.editorial:
+        return 'Editorial';
+      case PlayerStyle.cassette:
+        return 'Cassette';
+      case PlayerStyle.grain:
+        return 'Grain';
+      case PlayerStyle.bigVinyl:
+        return 'Big Vinyl';
+      case PlayerStyle.retroCd:
+        return 'Retro CD';
+    }
   }
 }
 
