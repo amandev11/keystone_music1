@@ -122,7 +122,7 @@ void main() {
         of: find.byType(FullPlayer), matching: find.byType(Stack),
       ).first);
       expect(stack.children.first, isA<ColoredBox>());
-      expect((stack.children.first as ColoredBox).color, Colors.black);
+      expect(stack.children.first.color, Colors.black);
       expect(find.byType(ParticleGrid), findsNothing);
       settings.playerBackground = 'coverColours';
       await tester.pump();
