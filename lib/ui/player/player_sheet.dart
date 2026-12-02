@@ -121,8 +121,8 @@ class _PlayerHostState extends State<PlayerHost>
                                 child: Stack(
                                   fit: StackFit.expand,
                                   children: [
-                                    if (miniOpacity > 0)
-                                      Opacity(
+                                    // Preserve the active mini-player drag through the crossfade.
+                                    Opacity(
                                         opacity: miniOpacity,
                                         child: IgnorePointer(
                                           ignoring: tc > 0.05,
@@ -189,6 +189,7 @@ class _MiniPlayer extends StatelessWidget {
       onVerticalDragUpdate: track == null
           ? null
           : (d) => sheet.dragBy(d.delta.dy),
+      onVerticalDragCancel: track == null ? null : () => sheet.release(0),
       onVerticalDragEnd: track == null
           ? null
           : (d) => sheet.release(d.primaryVelocity ?? 0),

@@ -21,6 +21,8 @@ class _Controller implements AppController {
   @override
   final PositionClock clock = _Clock();
   @override
+  final tint = ValueNotifier<Color?>(null);
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -48,6 +50,19 @@ void main() {
       expect(find.text('Vinyl record size'),
           style == PlayerStyle.vinyl || style == PlayerStyle.bigVinyl
               ? findsOneWidget : findsNothing);
+      for (final label in ['Horizontal position', 'Vertical position', 'Flip to right']) {
+        expect(find.text(label), style == PlayerStyle.bigVinyl ? findsOneWidget : findsNothing);
+      }
+      for (final label in ['Original', 'Wood', 'Acrylic', 'Album cover', 'Tinted glass', 'Clear glass']) {
+        expect(find.text(label), style == PlayerStyle.vinyl ? findsOneWidget : findsNothing);
+      }
+      if (style == PlayerStyle.bigVinyl || style == PlayerStyle.vinyl) {
+        final slider = tester.widget<Slider>(find.descendant(
+          of: find.widgetWithText(ListTile, 'Vinyl record size'), matching: find.byType(Slider),
+        ));
+        expect(slider.min, style == PlayerStyle.bigVinyl ? 0.6 : 0.8);
+        expect(slider.max, style == PlayerStyle.bigVinyl ? 1.6 : 1.15);
+      }
       expect(find.text('Cover colours'), findsNWidgets(2));
       expect(find.text('Black'), findsOneWidget);
     }
@@ -55,8 +70,12 @@ void main() {
 
   for (final big in [false, true]) {
     testWidgets('${big ? 'Big vinyl' : 'Vinyl'} respects saved size', (tester) async {
-      for (final size in [0.8, 1.0, 1.15]) {
-        settings.vinylSize = size;
+      for (final size in (big ? [0.6, 1.0, 1.6] : [0.8, 1.0, 1.15])) {
+        if (big) {
+          settings.bigVinylSize = size;
+        } else {
+          settings.vinylSize = size;
+        }
         await tester.pumpWidget(MaterialApp(home: Center(child: SizedBox(
           width: 300, height: 300,
           child: VinylDeck(key: ValueKey(size), track: null, playing: false, big: big),

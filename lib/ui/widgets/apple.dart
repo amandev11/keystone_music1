@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../app.dart';
 import '../theme/styles.dart';
 import '../theme/theme.dart';
 
@@ -25,6 +26,7 @@ class AppSwitch extends StatelessWidget {
 
 /// Wraps a tab's page in a large-title navigation bar that collapses on scroll (iOS "large title").
 /// The page keeps its own scroll view; NestedScrollView joins the two so the title collapses with it.
+/// In the Glass style, Listen Now tints its background from the current artwork.
 class LargeTitlePage extends StatelessWidget {
   const LargeTitlePage({super.key, required this.title, required this.child});
   final String title;
@@ -33,11 +35,29 @@ class LargeTitlePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => NestedScrollView(
     headerSliverBuilder: (context, _) => [
-      CupertinoSliverNavigationBar(
-        largeTitle: Text(title),
-        automaticallyImplyLeading: false,
-        backgroundColor: context.bg.withValues(alpha: 0.72),
-      ),
+      if (isApple(context) && title == 'Listen Now')
+        ValueListenableBuilder<Color?>(
+          valueListenable: AppController.I.tint,
+          builder: (context, art, _) {
+            final base = context.bg.withValues(alpha: 0.72);
+            if (art == null) return CupertinoSliverNavigationBar(
+              largeTitle: Text(title),
+              automaticallyImplyLeading: false,
+              backgroundColor: base,
+            );
+            return CupertinoSliverNavigationBar(
+              largeTitle: Text(title),
+              automaticallyImplyLeading: false,
+              backgroundColor: Color.lerp(base, art, 0.55)!,
+            );
+          },
+        )
+      else
+        CupertinoSliverNavigationBar(
+          largeTitle: Text(title),
+          automaticallyImplyLeading: false,
+          backgroundColor: context.bg.withValues(alpha: 0.72),
+        ),
     ],
     body: child,
   );
