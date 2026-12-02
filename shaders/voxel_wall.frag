@@ -46,7 +46,8 @@ float bandAt(int i) {
 float spec(float x) {
   float f = clamp(x, 0.0, 1.0) * 15.0;
   int i = int(floor(f));
-  return mix(bandAt(i), bandAt(min(i + 1, 15)), smoothstep(0.0, 1.0, fract(f)));
+  int next = i < 15 ? i + 1 : 15;
+  return mix(bandAt(i), bandAt(next), smoothstep(0.0, 1.0, fract(f)));
 }
 
 vec3 aces(vec3 x) {
