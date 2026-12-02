@@ -71,42 +71,22 @@ class _VinylDeckState extends State<VinylDeck>
     child: LayoutBuilder(
       builder: (context, c) {
         final w = c.biggest.shortestSide;
-        // The record is the star: it fills most of the deck. Size is adjustable in Appearance.
-        final size = AppController.I.settings.vinylSize.clamp(0.8, 1.15);
         final big = widget.big;
+        final s = AppController.I.settings;
+        final size = big ? s.bigVinylSize : s.vinylSize.clamp(0.8, 1.15);
+        final flip = big && s.vinylFlip;
+        final offsetX = big ? s.vinylX * w : 0.0;
+        final offsetY = big ? s.vinylY * w : 0.0;
         final record = (big ? w * 0.82 : w * 0.38) * size;
         final center = big
-            ? Offset(w * 0.3, w * 0.5)
+            ? Offset((flip ? w * 0.7 : w * 0.3) + offsetX, w * 0.5 + offsetY)
             : Offset(w * 0.46, w * 0.54);
         final labelR = big ? 0.5 : 0.38;
         return Stack(
           clipBehavior: Clip.none,
           children: [
             if (!big)
-              Positioned.fill(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(w * 0.045),
-                  // The whole cover is the surface of the deck, softened by blur and mist.
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      const ColoredBox(color: Color(0xFF111114)),
-                      ImageFiltered(
-                        imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                        child: Transform.scale(
-                          scale: 1.12,
-                          child: Artwork(
-                            widget.track,
-                            radius: 0,
-                            px: 700,
-                            shadow: false,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              _VinylBase(track: widget.track, playing: widget.playing, size: size, record: record, center: center, w: w),
             if (!big)
               Positioned.fill(
                 child: CustomPaint(
@@ -171,6 +151,7 @@ class _VinylDeckState extends State<VinylDeck>
                         center: center,
                         progress: p,
                         down: widget.playing,
+                        flip: flip,
                       ),
                     ),
                   );
@@ -438,6 +419,7 @@ class _ArmPainter extends CustomPainter {
     required this.center,
     required this.progress,
     required this.down,
+    this.flip = false,
   });
   final Offset center;
   final double record;
@@ -445,11 +427,12 @@ class _ArmPainter extends CustomPainter {
   /// 0 = outer groove, 1 = run-out; negative = parked on the rest.
   final double progress;
   final bool down;
+  final bool flip;
 
   @override
   void paint(Canvas canvas, Size s) {
     final w = s.width;
-    final pivot = Offset(w * 0.9, w * 0.17);
+    final pivot = flip ? Offset(w * 0.1, w * 0.17) : Offset(w * 0.9, w * 0.17);
     final armLen = w * 0.66;
 
     // Stylus distance from the platter centre for the current progress; parked is well off the record.
@@ -588,5 +571,223 @@ class _ArmPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ArmPainter old) =>
-      old.progress != progress || old.down != down;
+      old.progress != progress || old.down != down || old.flip != flip;
+}
+
+class _VinylBase extends StatelessWidget {
+  const _VinylBase({
+    required this.track,
+    required this.playing,
+    required this.size,
+    required this.record,
+    required this.center,
+    required this.w,
+  });
+  final Track? track;
+  final bool playing;
+  final double size;
+  final double record;
+  final Offset center;
+  final double w;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppController.I.settings;
+    final base = s.vinylBase;
+    final tint = AppController.I.tint.value;
+    final artwork = Artwork(track, radius: 0, px: 700, shadow: false);
+
+    Widget buildBase() {
+      switch (base) {
+        case 'Wood':
+          return CustomPaint(
+            painter: _WoodBasePainter(record: record, center: center, w: w),
+          );
+        case 'Acrylic':
+          return CustomPaint(
+            painter: _AcrylicBasePainter(record: record, center: center, w: w),
+          );
+        case 'Album cover':
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              Transform.scale(
+                scale: 1.12,
+                child: artwork,
+              ),
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(w * 0.045),
+                  child: ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                    child: Transform.scale(scale: 1.12, child: artwork),
+                  ),
+                ),
+              ),
+            ],
+          );
+        case 'Tinted glass':
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              if (tint != null)
+                ColoredBox(color: tint.withValues(alpha: 0.35)),
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(w * 0.045),
+                  child: CustomPaint(
+                    painter: _GlassBasePainter(record: record, center: center, w: w, tint: true),
+                  ),
+                ),
+              ),
+            ],
+          );
+        case 'Clear glass':
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(w * 0.045),
+                  child: CustomPaint(
+                    painter: _GlassBasePainter(record: record, center: center, w: w, tint: false),
+                  ),
+                ),
+              ),
+            ],
+          );
+        case 'None':
+          return const SizedBox.shrink();
+        default: // Original
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              const ColoredBox(color: Color(0xFF111114)),
+              ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: Transform.scale(scale: 1.12, child: artwork),
+              ),
+            ],
+          );
+      }
+    }
+
+    return Positioned.fill(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(w * 0.045),
+        child: buildBase(),
+      ),
+    );
+  }
+}
+
+class _WoodBasePainter extends CustomPainter {
+  _WoodBasePainter({required this.record, required this.center, required this.w});
+  final double record;
+  final Offset center;
+  final double w;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final body = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(w * 0.045));
+    // Wood grain base
+    canvas.drawRRect(body, Paint()..color = const Color(0xFF3D2B1F));
+    final grain = Paint()..strokeWidth = 1;
+    for (var i = 0; i < 30; i++) {
+      final y = s.height * i / 30;
+      grain.color = Color.fromRGBO(61, 43, 31, 0.15 + 0.1 * ((i * 7) % 10) / 10);
+      canvas.drawLine(Offset(0, y), Offset(s.width, y), grain);
+    }
+    // Darker knots
+    for (var i = 0; i < 8; i++) {
+      final x = s.width * (0.15 + 0.7 * i / 8);
+      final y = s.height * (0.2 + 0.6 * ((i * 3) % 5) / 5);
+      canvas.drawCircle(Offset(x, y), w * 0.02, Paint()..color = const Color(0x881A100A));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WoodBasePainter old) => false;
+}
+
+class _AcrylicBasePainter extends CustomPainter {
+  _AcrylicBasePainter({required this.record, required this.center, required this.w});
+  final double record;
+  final Offset center;
+  final double w;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final body = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(w * 0.045));
+    // Clear acrylic with subtle reflections
+    canvas.drawRRect(body, Paint()..color = const Color(0xFFF0F0F0));
+    canvas.drawRRect(
+      body.deflate(2),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0x88FFFFFF),
+            Color(0x44FFFFFF),
+            Color(0x22FFFFFF),
+            Color(0x00FFFFFF),
+          ],
+        ).createShader(Offset.zero & s),
+    );
+    // Edge highlight
+    canvas.drawRRect(
+      body.deflate(1),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = const Color(0x88FFFFFF),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_AcrylicBasePainter old) => false;
+}
+
+class _GlassBasePainter extends CustomPainter {
+  _GlassBasePainter({required this.record, required this.center, required this.w, required this.tint});
+  final double record;
+  final Offset center;
+  final double w;
+  final bool tint;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final body = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(w * 0.045));
+    if (tint) {
+      canvas.drawRRect(body, Paint()..color = const Color(0x22000000));
+    } else {
+      canvas.drawRRect(body, Paint()..color = const Color(0x11000000));
+    }
+    // Glass reflection
+    canvas.drawRRect(
+      body.deflate(w * 0.02),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.center,
+          colors: [
+            Color(0x44FFFFFF),
+            Color(0x11FFFFFF),
+            Color(0x00FFFFFF),
+          ],
+        ).createShader(Offset.zero & s),
+    );
+    // Edge highlight
+    canvas.drawRRect(
+      body.deflate(1),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = const Color(0x66FFFFFF),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlassBasePainter old) => false;
 }

@@ -592,9 +592,23 @@ class Settings extends ChangeNotifier {
   }
 
   /// Phones use the desktop player's layout (default) instead of the compact phone layout.
+  double get bigVinylSize => (_prefs.getDouble('bigVinylSize') ?? vinylSize).clamp(0.6, 1.6);
+  set bigVinylSize(double v) { _prefs.setDouble('bigVinylSize', v.clamp(0.6, 1.6)); notifyListeners(); }
+  double get vinylX => (_prefs.getDouble('vinylX') ?? 0.0).clamp(-0.25, 0.25);
+  set vinylX(double v) { _prefs.setDouble('vinylX', v.clamp(-0.25, 0.25)); notifyListeners(); }
+  double get vinylY => (_prefs.getDouble('vinylY') ?? 0.0).clamp(-0.25, 0.25);
+  set vinylY(double v) { _prefs.setDouble('vinylY', v.clamp(-0.25, 0.25)); notifyListeners(); }
+  bool get vinylFlip => _prefs.getBool('vinylFlip') ?? false;
+  set vinylFlip(bool v) { _prefs.setBool('vinylFlip', v); notifyListeners(); }
+  String get vinylBase => _prefs.getString('vinylBase') ?? 'Original';
+  set vinylBase(String v) { _prefs.setString('vinylBase', v); notifyListeners(); }
+
   /// Vinyl record size on the deck, 0.8 (small) .. 1.15 (fills the deck).
   double get vinylSize => _prefs.getDouble('vinylSize') ?? 1.0;
   set vinylSize(double v) {
+    if (!_prefs.containsKey('bigVinylSize')) {
+      _prefs.setDouble('bigVinylSize', bigVinylSize);
+    }
     _prefs.setDouble('vinylSize', v);
     notifyListeners();
   }

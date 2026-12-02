@@ -386,8 +386,47 @@ class AppearanceScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (currentPlayerStyle() == PlayerStyle.vinyl ||
-                    currentPlayerStyle() == PlayerStyle.bigVinyl)
+                if (currentPlayerStyle() == PlayerStyle.bigVinyl) ...[
+                  const PanelLabel('Big vinyl'),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Vinyl record size'),
+                    subtitle: Slider(
+                      min: 0.6,
+                      max: 1.6,
+                      value: s.bigVinylSize,
+                      onChanged: (v) => s.bigVinylSize = v,
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Horizontal position'),
+                    subtitle: Slider(
+                      min: -0.25,
+                      max: 0.25,
+                      divisions: 50,
+                      value: s.vinylX,
+                      onChanged: (v) => s.vinylX = v,
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Vertical position'),
+                    subtitle: Slider(
+                      min: -0.25,
+                      max: 0.25,
+                      divisions: 50,
+                      value: s.vinylY,
+                      onChanged: (v) => s.vinylY = v,
+                    ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Flip to right'),
+                    value: s.vinylFlip,
+                    onChanged: (v) => s.vinylFlip = v,
+                  ),
+                ] else if (currentPlayerStyle() == PlayerStyle.vinyl) ...[
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Vinyl record size'),
@@ -398,6 +437,9 @@ class AppearanceScreen extends StatelessWidget {
                       onChanged: (v) => s.vinylSize = v,
                     ),
                   ),
+                  const PanelLabel('Vinyl base'),
+                  _VinylBaseSelector(),
+                ],
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Wide desk layout on phones'),
@@ -912,6 +954,23 @@ class _NavMock extends StatelessWidget {
         border: Border(top: BorderSide(color: ink.withValues(alpha: 0.2))),
       ),
       child: dots,
+    );
+  }
+}
+
+class _VinylBaseSelector extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final s = AppController.I.settings;
+    final bases = const ['Original', 'Wood', 'Acrylic', 'Album cover', 'Tinted glass', 'Clear glass', 'None'];
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: bases.map((b) => FilterChip(
+        label: Text(b),
+        selected: s.vinylBase == b,
+        onSelected: (_) => s.vinylBase = b,
+      )).toList(),
     );
   }
 }

@@ -21,6 +21,8 @@ class _Controller implements AppController {
   @override
   final PositionClock clock = _Clock();
   @override
+  final tint = ValueNotifier<Color?>(null);
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -68,8 +70,12 @@ void main() {
 
   for (final big in [false, true]) {
     testWidgets('${big ? 'Big vinyl' : 'Vinyl'} respects saved size', (tester) async {
-      for (final size in [0.8, 1.0, 1.15]) {
-        settings.vinylSize = size;
+      for (final size in (big ? [0.6, 1.0, 1.6] : [0.8, 1.0, 1.15])) {
+        if (big) {
+          settings.bigVinylSize = size;
+        } else {
+          settings.vinylSize = size;
+        }
         await tester.pumpWidget(MaterialApp(home: Center(child: SizedBox(
           width: 300, height: 300,
           child: VinylDeck(key: ValueKey(size), track: null, playing: false, big: big),
