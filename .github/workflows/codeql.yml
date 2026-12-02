@@ -25,22 +25,22 @@ jobs:
         include:
           - language: actions
             runner: ubuntu-latest
-            build-mode: autobuild
+            build-mode: none
           - language: c-cpp
             runner: ubuntu-latest
-            build-mode: autobuild
+            build-mode: none
           - language: java-kotlin
             runner: ubuntu-latest
             build-mode: manual
           - language: javascript-typescript
             runner: ubuntu-latest
-            build-mode: autobuild
+            build-mode: none
           - language: python
             runner: ubuntu-latest
-            build-mode: autobuild
+            build-mode: none
           - language: ruby
             runner: ubuntu-latest
-            build-mode: autobuild
+            build-mode: none
           - language: swift
             runner: macos-latest
             build-mode: manual
@@ -67,6 +67,4 @@ jobs:
       - name: Build macOS sources for CodeQL
         if: matrix.language == 'swift'
         run: flutter build macos --debug
-      - uses: github/codeql-action/autobuild@v4
-        if: matrix.build-mode == 'autobuild'
       - uses: github/codeql-action/analyze@v4
