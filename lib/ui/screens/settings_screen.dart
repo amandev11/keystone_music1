@@ -27,6 +27,7 @@ import 'downloads_screen.dart';
 import 'home.dart';
 import 'profile_screen.dart';
 import 'import_screen.dart';
+import 'recap_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -286,6 +287,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   '${AppController.I.downloads.tracks.length} songs saved offline',
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _page(context, const DownloadsScreen()),
+            ),
+            _row(
+              context,
+              leading: Icon(Icons.auto_stories_rounded, color: context.hue),
+              title: 'Monthly recap',
+              sub: 'Your listening journey this month',
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _page(context, const RecapScreen()),
             ),
             _label(context, 'APPEARANCE'),
             Align(

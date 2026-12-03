@@ -8,8 +8,11 @@ import '../core/settings.dart';
 import '../core/recommender.dart';
 import 'artist_info.dart';
 import 'deezer.dart';
+import 'discogs.dart';
+import 'lastfm.dart';
 import 'registry.dart';
 import 'source.dart';
+import 'theaudiodb.dart';
 import 'ytmusic_browse.dart';
 
 String _s(Object? v) => v == null ? '' : '$v';
@@ -74,9 +77,26 @@ class Catalog {
   Catalog(this._settings, {http.Client? client})
     : _http = client ?? http.Client(),
       deezer = DeezerApi(_settings),
+      discogs = DiscogsApi(_settings),
+      lastfm = LastFmApi(_settings),
+      audiodb = TheAudioDbApi(_settings),
       info = ArtistInfoApi(_settings);
 
+  /// Test-only constructor allowing injection of mock API clients.
+  Catalog.forTest(
+    this._settings, {
+    required this.deezer,
+    required this.discogs,
+    required this.lastfm,
+    required this.audiodb,
+    required this.info,
+    http.Client? client,
+  }) : _http = client ?? http.Client();
+
   final DeezerApi deezer;
+  final DiscogsApi discogs;
+  final LastFmApi lastfm;
+  final TheAudioDbApi audiodb;
   final ArtistInfoApi info;
 
   final Settings _settings;
@@ -223,12 +243,37 @@ class Catalog {
   }
 
   Future<List<HomeSection>> _loadHome() async {
-    final both = await Future.wait<List<HomeSection>>([
+    final results = await Future.wait<List<HomeSection>>([
       _loadYt().then((v) => v.isNotEmpty ? v : _ytCached()),
       _loadSaavnHome(),
       deezer.charts(),
+      _loadNewAlbums(),
     ]);
-    return [...both[0], ...both[1], ...both[2]];
+    return [...results[0], ...results[1], ...results[2], ...results[3]];
+  }
+
+  Future<List<HomeSection>> _loadNewAlbums() async {
+    final sections = <HomeSection>[];
+    try {
+      final charts = await deezer.charts();
+      final albums = charts.expand((s) => s.items).where((i) => i.kind == ItemKind.album).toList();
+      if (albums.isNotEmpty) {
+        sections.add(HomeSection('New Releases (Deezer)', albums.take(10).toList(), style: SectionStyle.square));
+      }
+    } catch (_) {}
+    try {
+      final dgAlbums = await discogs.searchReleases('2024', limit: 10);
+      if (dgAlbums.isNotEmpty) {
+        sections.add(HomeSection('New Releases (Discogs)', dgAlbums, style: SectionStyle.square));
+      }
+    } catch (_) {}
+    try {
+      final adbAlbums = await audiodb.searchAlbums('2024', limit: 10);
+      if (adbAlbums.isNotEmpty) {
+        sections.add(HomeSection('New Releases (AudioDB)', adbAlbums, style: SectionStyle.square));
+      }
+    } catch (_) {}
+    return sections;
   }
 
   Future<List<HomeSection>> _loadSaavnHome() async {
@@ -388,21 +433,62 @@ class Catalog {
     if (seeds.isEmpty) return const [];
     final pool = <Track>[];
     final seen = <String>{};
-    Future<void> take(String name, {int limit = 8}) async {
+
+    // 1. Seed artists: top tracks + similar artists (Deezer + Last.fm)
+    Future<void> takeSeed(String name, {int limit = 8}) async {
+      // Deezer
       final hits = await deezer.searchArtists(name, limit: 1);
-      if (hits.isEmpty) return;
-      final page = await deezer.artist(hits.first.id.substring(3));
-      if (page == null) return;
-      for (final t in page.topSongs.take(limit)) {
-        if (seen.add(TrackMatch.normalize('${t.title} ${t.artist}')))
-          pool.add(t);
+      if (hits.isNotEmpty) {
+        final page = await deezer.artist(hits.first.id.substring(3));
+        if (page != null) {
+          for (final t in page.topSongs.take(limit)) {
+            if (seen.add(TrackMatch.normalize('${t.title} ${t.artist}')))
+              pool.add(t);
+          }
+          // Discovery via Deezer similar artists
+          for (final r in page.similar.take(2)) {
+            final rp = await deezer.artist(r.id.substring(3));
+            if (rp == null) continue;
+            for (final t in rp.topSongs.take(3)) {
+              if (seen.add(TrackMatch.normalize('${t.title} ${t.artist}')))
+                pool.add(t);
+            }
+          }
+        }
       }
-      if (limit >= 8) {
-        // Discovery: a couple of tracks from each of the first related artists.
-        for (final r in page.similar.take(2)) {
-          final rp = await deezer.artist(r.id.substring(3));
-          if (rp == null) continue;
-          for (final t in rp.topSongs.take(3)) {
+      // Last.fm similar artists (genre expansion)
+      final similar = await lastfm.similarArtists(name, limit: 3);
+      for (final s in similar) {
+        final tracks = await lastfm.artistTopTracks(s.title, limit: 3);
+        for (final t in tracks) {
+          if (seen.add(TrackMatch.normalize('${t.title} ${t.artist}')))
+            pool.add(t);
+        }
+      }
+    }
+
+    // 2. Genre-based discovery via Last.fm tags + TheAudioDB
+    Future<void> takeGenre() async {
+      // Collect genres from top artists
+      final genres = <String>{};
+      for (final s in seeds.take(3)) {
+        final tags = await lastfm.artistTags(s);
+        genres.addAll(tags.take(3));
+      }
+      // Fetch top tracks for each genre from Last.fm
+      for (final g in genres.take(5)) {
+        final tracks = await lastfm.tagTopTracks(g, limit: 5);
+        for (final t in tracks) {
+          if (seen.add(TrackMatch.normalize('${t.title} ${t.artist}')))
+            pool.add(t);
+        }
+      }
+      // TheAudioDB for album/track metadata enrichment
+      for (final s in seeds.take(2)) {
+        final hits = await audiodb.searchArtists(s, limit: 1);
+        if (hits.isNotEmpty) {
+          final topTracks = await audiodb.artistTopTracks(hits.first.id.substring(4), limit: 5);
+          for (final t in topTracks) {
             if (seen.add(TrackMatch.normalize('${t.title} ${t.artist}')))
               pool.add(t);
           }
@@ -410,7 +496,11 @@ class Catalog {
       }
     }
 
-    await Future.wait([for (final s in seeds.take(4)) take(s)]);
+    await Future.wait([
+      ...[for (final s in seeds.take(4)) takeSeed(s)],
+      takeGenre(),
+    ]);
+
     final liked = {for (final m in rec.likedTracks()) '${m['mediaId']}'};
     pool.removeWhere((t) => liked.contains(t.mediaId));
     _forYou = rec.rank(pool).take(30).toList();
@@ -692,18 +782,33 @@ class Catalog {
       deezer.searchArtists(query),
       deezer.searchAlbums(query),
       deezer.searchPlaylists(query),
+      discogs.searchReleases(query),
+      discogs.searchArtists(query),
+      lastfm.similarArtists(query),
+      audiodb.searchAlbums(query),
+      audiodb.searchArtists(query),
     ]);
     final d = parts[0];
     final dzArtists = parts[1] as List<CatalogItem>;
     final dzAlbums = parts[2] as List<CatalogItem>;
     final dzLists = parts[3] as List<CatalogItem>;
+    final dgReleases = parts[4] as List<CatalogItem>;
+    final dgArtists = parts[5] as List<CatalogItem>;
+    final lfmSimilar = parts[6] as List<CatalogItem>;
+    final adbAlbums = parts[7] as List<CatalogItem>;
+    final adbArtists = parts[8] as List<CatalogItem>;
+
     if (d is! Map) {
+      final allArtists = _dedupeArtists([
+        ...dzArtists,
+        ...dgArtists,
+        ...adbArtists,
+        ...lfmSimilar,
+      ]);
       return SearchBundle(
-        topArtist: _topArtist(dzArtists, query),
-        artists: dzArtists
-            .where((a) => a != _topArtist(dzArtists, query))
-            .toList(),
-        albums: dzAlbums,
+        topArtist: _topArtist(allArtists, query),
+        artists: allArtists.where((a) => a != _topArtist(allArtists, query)).toList(),
+        albums: _dedupeAlbums([...dzAlbums, ...dgReleases, ...adbAlbums]),
         playlists: dzLists,
       );
     }
@@ -727,18 +832,45 @@ class Catalog {
     ];
 
     final saavnArtists = pick('artists', ItemKind.artist);
-    final top = _topArtist(dzArtists, query) ?? _topArtist(saavnArtists, query);
-    final rest = [
+    final allArtists = _dedupeArtists([
       ...dzArtists,
       ...saavnArtists,
-    ].where((a) => a != top && !_sameName(a, top)).toList();
+      ...dgArtists,
+      ...adbArtists,
+      ...lfmSimilar,
+    ]);
+    final top = _topArtist(allArtists, query);
+    final rest = allArtists.where((a) => a != top && !_sameName(a, top)).toList();
     return SearchBundle(
       topArtist: top,
       artists: rest,
-      albums: [...dzAlbums.take(4), ...pick('albums', ItemKind.album)],
+      albums: _dedupeAlbums([...dzAlbums.take(4), ...dgReleases.take(4), ...adbAlbums.take(4), ...pick('albums', ItemKind.album)]),
       playlists: [...dzLists.take(4), ...pick('playlists', ItemKind.playlist)],
     );
   }
+
+  List<CatalogItem> _dedupeArtists(List<CatalogItem> items) {
+    final seen = <String>{};
+    return items.where((a) {
+      final key = TrackMatch.normalize(a.title);
+      if (key.isEmpty || seen.contains(key)) return false;
+      seen.add(key);
+      return a.title.trim().isNotEmpty;
+    }).toList();
+  }
+
+  List<CatalogItem> _dedupeAlbums(List<CatalogItem> items) {
+    final seen = <String>{};
+    return items.where((a) {
+      final key = TrackMatch.normalize('${a.title} ${a.subtitle}');
+      if (key.isEmpty || seen.contains(key)) return false;
+      seen.add(key);
+      return a.title.trim().isNotEmpty;
+    }).toList();
+  }
+
+  List<CatalogItem> dedupeArtistsForTest(List<CatalogItem> items) => _dedupeArtists(items);
+  List<CatalogItem> dedupeAlbumsForTest(List<CatalogItem> items) => _dedupeAlbums(items);
 
   bool _sameName(CatalogItem a, CatalogItem? b) =>
       b != null &&

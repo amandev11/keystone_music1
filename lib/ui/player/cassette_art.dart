@@ -254,34 +254,39 @@ class _Label extends StatelessWidget {
           right: w * 0.03,
           top: h * 0.17,
           bottom: h * 0.2,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                track?.title ?? 'Keystone',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'monospace',
-                  fontSize: w * 0.05,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1F1B16),
-                  height: 1.1,
+          child: OverflowBox(
+            minHeight: 0,
+            maxHeight: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  track?.title ?? 'Keystone',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: w * 0.05,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF1F1B16),
+                    height: 1.1,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                track?.artist ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'monospace',
-                  fontSize: w * 0.036,
-                  color: const Color(0xFF5A5247),
+                const SizedBox(height: 3),
+                Text(
+                  track?.artist ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: w * 0.036,
+                    color: const Color(0xFF5A5247),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         Positioned(

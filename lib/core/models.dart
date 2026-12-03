@@ -16,7 +16,8 @@ class TrackKeys {
     if (mediaId.startsWith('yt:')) return SourceKind.youtube;
     if (mediaId.startsWith('saavn:')) return SourceKind.saavn;
     if (mediaId.startsWith('aud:')) return SourceKind.audius;
-    if (mediaId.startsWith('dz:') || mediaId.startsWith('mb:'))
+    if (mediaId.startsWith('dz:') || mediaId.startsWith('mb:') ||
+        mediaId.startsWith('dg:') || mediaId.startsWith('adb:') || mediaId.startsWith('lfm:'))
       return SourceKind.meta;
     return SourceKind.local;
   }

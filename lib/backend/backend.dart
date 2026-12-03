@@ -108,6 +108,9 @@ abstract class Backend {
   /// What the DJ is doing right now, e.g. "Mixing into ... · beat-matched"; null when idle.
   ValueListenable<String?> get mixInfo;
 
+  /// Crossfade blend progress 0..1 during automix; null when not blending.
+  ValueListenable<double?> get blendProgress;
+
   /// Whether [mixNow] is available (the Dart-driven engines; the Android engine mixes on its own schedule).
   bool get canMixNow;
 

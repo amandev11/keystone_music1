@@ -8,14 +8,29 @@ import '../widgets/common.dart';
 import 'home.dart';
 
 /// An online album or playlist page.
-class CollectionScreen extends StatelessWidget {
+class CollectionScreen extends StatefulWidget {
   const CollectionScreen({super.key, required this.item});
   final CatalogItem item;
 
   @override
+  State<CollectionScreen> createState() => _CollectionScreenState();
+}
+
+class _CollectionScreenState extends State<CollectionScreen> {
+  late final Future<CollectionPage?> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    final catalog = AppController.I.catalog;
+    _future = widget.item.kind == ItemKind.playlist
+        ? catalog.playlist(widget.item.id)
+        : catalog.album(widget.item.id);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final backend = AppController.I.backend;
-    final catalog = AppController.I.catalog;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -24,23 +39,21 @@ class CollectionScreen extends StatelessWidget {
         foregroundColor: context.accent,
       ),
       body: FutureBuilder<CollectionPage?>(
-        future: item.kind == ItemKind.playlist
-            ? catalog.playlist(item.id)
-            : catalog.album(item.id),
+        future: _future,
         builder: (context, snap) {
           final page = snap.data;
           final loading = snap.connectionState != ConnectionState.done;
           final tracks = page?.tracks ?? const <Track>[];
           final art = Track(
-            mediaId: 'c:${item.id}',
-            title: item.title,
+            mediaId: 'c:${widget.item.id}',
+            title: widget.item.title,
             artist: '',
-            artworkUri: page?.imageUrl ?? item.imageUrl,
+            artworkUri: page?.imageUrl ?? widget.item.imageUrl,
           );
           final artist = page?.subtitle.isNotEmpty == true
               ? page!.subtitle
-              : item.subtitle;
-          final year = page?.year ?? item.year;
+              : widget.item.subtitle;
+          final year = page?.year ?? widget.item.year;
           return ListView(
             padding: const EdgeInsets.only(bottom: kListBottomPad),
             children: [
@@ -57,7 +70,7 @@ class CollectionScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Text(
-                  page?.title.isNotEmpty == true ? page!.title : item.title,
+                  page?.title.isNotEmpty == true ? page!.title : widget.item.title,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 22,
@@ -81,7 +94,7 @@ class CollectionScreen extends StatelessWidget {
                 ),
               Text(
                 [
-                  item.kind == ItemKind.playlist ? 'Playlist' : 'Album',
+                  widget.item.kind == ItemKind.playlist ? 'Playlist' : 'Album',
                   if (year > 0) '$year',
                 ].join(' · '),
                 textAlign: TextAlign.center,
@@ -125,7 +138,7 @@ class CollectionScreen extends StatelessWidget {
                   TrackRow(
                     track: tracks[i],
                     index: i + 1,
-                    showArtwork: item.kind == ItemKind.playlist,
+                    showArtwork: widget.item.kind == ItemKind.playlist,
                     onTap: () => backend.playTracks(tracks, i),
                   ),
               if (page != null && page.description.isNotEmpty)

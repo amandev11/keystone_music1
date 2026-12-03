@@ -6,6 +6,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'backend/backend.dart';
+import 'ui/player/sheet_controller.dart';
 import 'backend/dart_backend.dart';
 import 'backend/native_backend.dart';
 import 'core/downloads.dart';
@@ -100,6 +101,8 @@ class PositionClock extends ChangeNotifier {
 }
 
 class AppController {
+  late final PlayerSheetController playerSheetController;
+
   AppController._(this.settings, this.backend) {
     lyricsRepo = LyricsRepository(settings);
     catalog = Catalog(settings);
@@ -126,6 +129,7 @@ class AppController {
     Timer.periodic(const Duration(seconds: 5), (_) {
       if (backend.snapshot.value.isPlaying) settings.listenedMs += 5000;
     });
+    playerSheetController = PlayerSheetController(_Provider());
   }
 
   // ---- Sleep timer: pauses after a set time (fading out over the last 15 s) or when the current song ends ----

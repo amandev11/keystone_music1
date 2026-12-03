@@ -53,7 +53,7 @@ class _BarsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BarsPainter old) => false;
+  bool shouldRepaint(_BarsPainter old) => true;
 }
 
 /// Four dots for the bar position; the active one is the current beat, the first is the downbeat.

@@ -278,6 +278,10 @@ class DartBackend implements Backend {
 
   @override
   ValueListenable<String?> get mixInfo => engine.mixInfo;
+
+  @override
+  ValueListenable<double?> get blendProgress => engine.blendProgress;
+
   @override
   bool get canMixNow => true;
   @override

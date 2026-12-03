@@ -40,6 +40,7 @@ class ArtistInfoApi {
   final Settings _settings;
   final http.Client _http;
   final Map<String, Future<ArtistInfo>> _cache = {};
+  final Map<String, List<String>> _genreCache = {};
 
   static const _ua = {
     'User-Agent': 'MusicApp/1.0 (personal player)',
@@ -48,6 +49,17 @@ class ArtistInfoApi {
 
   Future<ArtistInfo> lookup(String name) =>
       _cache.putIfAbsent(name.toLowerCase(), () => _lookup(name));
+
+  /// Synchronously return cached genres for an artist, or empty list if not cached.
+  List<String> getCachedGenres(String name) {
+    final key = name.toLowerCase();
+    return _genreCache[key] ?? const [];
+  }
+
+  /// Populate genre cache from a completed lookup.
+  void _cacheGenres(String name, List<String> genres) {
+    _genreCache[name.toLowerCase()] = genres;
+  }
 
   Future<dynamic> _json(Uri url) async {
     try {
@@ -142,13 +154,15 @@ class ArtistInfoApi {
 
     var bio = await _wiki(wikiTitle ?? name);
     if (bio.isEmpty && wikiTitle == null) bio = await _wiki('$name (musician)');
-    return ArtistInfo(
+    final result = ArtistInfo(
       bio: bio,
       genres: genres,
       facts: facts,
       mbid: mbid,
       releaseGroups: groups,
     );
+    _cacheGenres(name, genres);
+    return result;
   }
 
   static const _skip = {

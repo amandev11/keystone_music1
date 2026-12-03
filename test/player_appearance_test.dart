@@ -1,5 +1,8 @@
 import 'package:aurora_music/app.dart';
+import 'package:aurora_music/backend/backend.dart';
+import 'package:aurora_music/core/models.dart';
 import 'package:aurora_music/core/settings.dart';
+import 'package:aurora_music/sources/lyrics.dart';
 import 'package:aurora_music/ui/player/vinyl_deck.dart';
 import 'package:aurora_music/ui/screens/appearance_screen.dart';
 import 'package:aurora_music/ui/theme/styles.dart';
@@ -21,7 +24,42 @@ class _Controller implements AppController {
   @override
   final PositionClock clock = _Clock();
   @override
+  final _Backend backend = _Backend();
+  @override
   final tint = ValueNotifier<Color?>(null);
+  @override
+  final waveform = ValueNotifier<List<double>>([]);
+  @override
+  Future<Lyrics?> lyricsFor(Track t) => Future.value(null);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Backend implements Backend {
+  @override
+  final ValueNotifier<Snapshot> snapshot = ValueNotifier(const Snapshot());
+  @override
+  final progress = ValueNotifier(const Progress());
+  @override
+  final frame = AudioFrame();
+  @override
+  final spatial = ValueNotifier(false);
+  @override
+  final mixInfo = ValueNotifier<String?>(null);
+  @override
+  final ValueNotifier<double?> blendProgress = ValueNotifier<double?>(null);
+  @override
+  final ValueNotifier<double> volume = ValueNotifier<double>(1.0);
+  @override
+  bool get hasBeatEngine => false;
+  @override
+  bool get canMixNow => false;
+  @override
+  void setFrameActive(bool active) {}
+  @override
+  Future<bool> spatialAvailable() async => false;
+  @override
+  Future<void> setVolume(double v) async => volume.value = v.clamp(0.0, 1.0);
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -41,8 +79,12 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     settings.uiStyle = 'custom';
     await tester.pumpWidget(const MaterialApp(home: MediaQuery(data: MediaQueryData(size: Size(1800, 4000), textScaler: TextScaler.linear(0.8)), child: Scaffold(body: AppearanceScreen()))));
+    // Find all ChoiceChips in the player style section (they appear after 'Player' PanelLabel)
+    final playerStyleChips = find.byWidgetPredicate((widget) =>
+        widget is ChoiceChip && widget.label is Text &&
+        ['Cassette', 'Grain poster', 'Big vinyl', 'Retro CD', 'Match style', 'Classic', 'Vinyl', 'Orbit', 'Poster', 'Editorial'].contains((widget.label as Text).data));
     for (final name in ['Cassette', 'Grain poster', 'Big vinyl', 'Retro CD']) {
-      expect(find.text(name), findsOneWidget);
+      expect(find.descendant(of: playerStyleChips, matching: find.text(name)), findsOneWidget);
     }
     for (final style in PlayerStyle.values) {
       settings.playerStyle = style.name;

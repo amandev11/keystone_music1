@@ -28,6 +28,10 @@ class _Backend implements Backend {
   @override
   final mixInfo = ValueNotifier<String?>(null);
   @override
+  final ValueNotifier<double?> blendProgress = ValueNotifier<double?>(null);
+  @override
+  final ValueNotifier<double> volume = ValueNotifier<double>(1.0);
+  @override
   bool get hasBeatEngine => false;
   @override
   bool get canMixNow => false;
@@ -35,6 +39,8 @@ class _Backend implements Backend {
   void setFrameActive(bool active) {}
   @override
   Future<bool> spatialAvailable() async => false;
+  @override
+  Future<void> setVolume(double v) async => volume.value = v.clamp(0.0, 1.0);
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../backend/backend.dart';
 import '../../core/models.dart';
 import '../theme/styles.dart';
 import '../theme/theme.dart';
@@ -11,6 +12,45 @@ import '../widgets/artwork.dart';
 import 'cassette_art.dart';
 import 'retro_cd.dart';
 import 'vinyl_deck.dart';
+
+/// Efficient envelope listener for pulse animations.
+/// Uses ValueListenableBuilder on frame.envelope via a small notifier proxy.
+class _EnvelopeListener extends StatefulWidget {
+  const _EnvelopeListener({required this.frame, required this.builder});
+  final AudioFrame frame;
+  final Widget Function(BuildContext, double) builder;
+
+  @override
+  State<_EnvelopeListener> createState() => _EnvelopeListenerState();
+}
+
+class _EnvelopeListenerState extends State<_EnvelopeListener> {
+  late final ValueNotifier<double> _envelope;
+
+  @override
+  void initState() {
+    super.initState();
+    _envelope = ValueNotifier(widget.frame.envelope);
+    widget.frame.addListener(_onFrame);
+  }
+
+  void _onFrame() {
+    _envelope.value = widget.frame.envelope;
+  }
+
+  @override
+  void dispose() {
+    widget.frame.removeListener(_onFrame);
+    _envelope.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<double>(
+        valueListenable: _envelope,
+        builder: (_, envelope, __) => widget.builder(context, envelope),
+      );
+}
 
 /// The accent colour as seen on the always-dark player: near-black accents (Glass in light mode) become white.
 Color playerHue(BuildContext context) {
@@ -225,21 +265,21 @@ class _OrbitArt extends StatelessWidget {
     final b = AppController.I.backend;
     return LayoutBuilder(
       builder: (context, c) {
-        final d = c.biggest.shortestSide;
+        final size = c.biggest.shortestSide;
         return Stack(
           alignment: Alignment.center,
           children: [
-            AnimatedBuilder(
-              animation: b.frame,
-              builder: (_, __) => Container(
-                width: d * (0.9 + 0.04 * b.frame.envelope),
-                height: d * (0.9 + 0.04 * b.frame.envelope),
+            _EnvelopeListener(
+              frame: b.frame,
+              builder: (_, envelope) => Container(
+                width: size * (0.9 + 0.04 * envelope),
+                height: size * (0.9 + 0.04 * envelope),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
                       color: playerHue(context)
-                          .withValues(alpha: 0.35 + 0.3 * b.frame.envelope),
+                          .withValues(alpha: 0.35 + 0.3 * envelope),
                       blurRadius: 50,
                       spreadRadius: 4,
                     ),
@@ -250,14 +290,14 @@ class _OrbitArt extends StatelessWidget {
             ValueListenableBuilder<Progress>(
               valueListenable: b.progress,
               builder: (_, p, __) => CustomPaint(
-                size: Size.square(d),
+                size: Size.square(size),
                 painter: _RingPainter(p.fraction, playerHue(context)),
               ),
             ),
             ClipOval(
               child: SizedBox(
-                width: d * 0.8,
-                height: d * 0.8,
+                width: size * 0.8,
+                height: size * 0.8,
                 child: Artwork(track, radius: 0, px: 800),
               ),
             ),

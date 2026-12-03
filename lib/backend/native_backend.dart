@@ -168,6 +168,10 @@ class NativeBackend implements Backend {
 
   @override
   final ValueNotifier<String?> mixInfo = ValueNotifier<String?>(null);
+
+  @override
+  final ValueNotifier<double?> blendProgress = ValueNotifier<double?>(null);
+
   @override
   bool get canMixNow => true;
   @override

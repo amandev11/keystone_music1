@@ -1,9 +1,4 @@
-import 'package:flutter/cupertino.dart'
-    show
-        CupertinoActionSheet,
-        CupertinoActionSheetAction,
-        CupertinoPageRoute,
-        showCupertinoModalPopup;
+import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:flutter/material.dart';
 
 import 'apple.dart';
@@ -295,45 +290,6 @@ class TrackMenu extends StatelessWidget {
       ),
     ];
 
-    if (isApple(context)) {
-      // Apple: the song's menu is an action sheet headed by its title and artist.
-      showCupertinoModalPopup<void>(
-        context: context,
-        builder: (ctx) => CupertinoActionSheet(
-          title: Text(
-            track.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          message: Text(
-            track.artist,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          actions: [
-            for (final e in entries)
-              CupertinoActionSheetAction(
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  e.onTap();
-                },
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(child: Text(e.label)),
-                    Icon(e.icon, size: 20),
-                  ],
-                ),
-              ),
-          ],
-          cancelButton: CupertinoActionSheetAction(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-        ),
-      );
-      return;
-    }
     root.push(
       PageRouteBuilder<void>(
         opaque: false,

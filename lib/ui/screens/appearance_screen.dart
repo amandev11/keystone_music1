@@ -7,7 +7,7 @@ import '../../platform/app_icon.dart';
 import '../theme/styles.dart';
 import '../theme/theme.dart';
 import '../widgets/page_header.dart';
-import 'player/player_styles.dart';
+import '../player/player_styles.dart';
 
 /// Everything about how the app looks: light/dark, one of six styles, accent colour, player layout, app icon.
 /// Choices are stored in Settings only; playlists, history and downloads are never touched.
@@ -378,9 +378,16 @@ class AppearanceScreen extends StatelessWidget {
                     _chip(
                       context,
                       'Cover colours',
-                      s.playerBackground != 'black',
+                      s.playerBackground == 'coverColours',
                       () => s.playerBackground = 'coverColours',
                       Icons.palette_outlined,
+                    ),
+                    _chip(
+                      context,
+                      'Album art',
+                      s.playerBackground == 'albumArt',
+                      () => s.playerBackground = 'albumArt',
+                      Icons.image_outlined,
                     ),
                     _chip(
                       context,
@@ -984,7 +991,7 @@ class _PlayerStylesPreview extends StatelessWidget {
       title: 'Preview Track',
       artist: 'Preview Artist',
       album: 'Preview Album',
-      artUrl: 'https://picsum.photos/seed/aurora/400/400.jpg',
+      artworkUri: 'https://picsum.photos/seed/aurora/400/400.jpg',
     );
     final styles = PlayerStyle.values;
     return Column(

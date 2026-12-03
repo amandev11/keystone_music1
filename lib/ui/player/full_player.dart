@@ -1,8 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide RepeatMode;
 
 import '../../app.dart';
+import '../../backend/backend.dart';
 import '../../core/models.dart';
 import '../theme/styles.dart';
 import '../widgets/artwork.dart';
@@ -19,6 +20,50 @@ import 'scrubber.dart';
 import 'sheet_controller.dart';
 import 'visualizer.dart';
 import '../../visualizer/visualizer_screen.dart';
+
+/// Efficient pulse wrapper that only rebuilds the transform, not the child.
+/// Uses [ValueListenableBuilder] on [frame.envelope] via a small notifier proxy.
+class _PulseWrapper extends StatefulWidget {
+  const _PulseWrapper({required this.frame, required this.child, this.scaleFactor = 0.012});
+  final AudioFrame frame;
+  final Widget child;
+  final double scaleFactor;
+
+  @override
+  State<_PulseWrapper> createState() => _PulseWrapperState();
+}
+
+class _PulseWrapperState extends State<_PulseWrapper> {
+  late final ValueNotifier<double> _envelope;
+
+  @override
+  void initState() {
+    super.initState();
+    _envelope = ValueNotifier(widget.frame.envelope);
+    widget.frame.addListener(_onFrame);
+  }
+
+  void _onFrame() {
+    _envelope.value = widget.frame.envelope;
+  }
+
+  @override
+  void dispose() {
+    widget.frame.removeListener(_onFrame);
+    _envelope.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<double>(
+        valueListenable: _envelope,
+        builder: (_, envelope, child) => Transform.scale(
+          scale: 1 + widget.scaleFactor * envelope,
+          child: child,
+        ),
+        child: widget.child,
+      );
+}
 
 enum _Pane { artwork, lyrics, queue }
 
@@ -71,14 +116,18 @@ class _FullPlayerState extends State<FullPlayer> {
       valueListenable: backend.snapshot,
       builder: (context, snap, _) {
         final track = snap.current;
-        final wide = MediaQuery.sizeOf(context).width >= 900;
+        final wide = MediaQuery.of(context).orientation == Orientation.landscape;
         final ps = currentPlayerStyle();
-        final blackBackground = AppController.I.settings.playerBackground == 'black';
+        final bgSetting = AppController.I.settings.playerBackground;
+        final blackBackground = bgSetting == 'black';
+        final albumArtBackground = bgSetting == 'albumArt';
         return Stack(
           fit: StackFit.expand,
           children: [
             if (blackBackground)
               const ColoredBox(color: Colors.black)
+            else if (albumArtBackground)
+              _AlbumArtBackdrop(track: track)
             else if (ps == PlayerStyle.poster)
               PosterBackdrop(track: track)
             else if (ps == PlayerStyle.grain)
@@ -88,6 +137,7 @@ class _FullPlayerState extends State<FullPlayer> {
             else
               MeshBackground(track: track, frame: backend.frame),
             if (!blackBackground &&
+                !albumArtBackground &&
                 ps != PlayerStyle.poster &&
                 ps != PlayerStyle.editorial &&
                 AppController.I.settings.particles &&
@@ -183,18 +233,18 @@ class _FullPlayerState extends State<FullPlayer> {
           Expanded(
             child: _dragZone(
               Center(
-                child: AnimatedBuilder(
-                  animation: backend.frame,
-                  builder: (_, child) => Transform.scale(
-                    scale: 1 + 0.012 * backend.frame.envelope,
-                    child: child,
-                  ),
+                child: _PulseWrapper(
+                  frame: backend.frame,
                   child: ValueListenableBuilder<double?>(
                     valueListenable: backend.blendProgress,
                     builder: (context, blend, _) {
                       final nextIdx = snap.currentIndex + 1;
-                      final hasNext = nextIdx >= 0 && nextIdx < snap.queue.length && track != null;
-                      final nextTrack = hasNext ? snap.queue[nextIdx] : null;
+                      final isLastTrack = nextIdx >= snap.queue.length;
+                      final hasNext = (nextIdx >= 0 && nextIdx < snap.queue.length) ||
+                          (isLastTrack && snap.repeat == RepeatMode.all && track != null);
+                      final nextTrack = hasNext
+                          ? snap.queue[isLastTrack ? 0 : nextIdx]
+                          : null;
                       return Stack(
                         alignment: Alignment.center,
                         children: [
@@ -281,9 +331,9 @@ class _FullPlayerState extends State<FullPlayer> {
           ),
           _mixChip(),
           const SizedBox(height: 10),
-          ValueListenableBuilder<bool>(
-            valueListenable: AppController.I.settings,
-            builder: (context, _, __) => AppController.I.settings.showVisualizer
+          ListenableBuilder(
+            listenable: AppController.I.settings,
+            builder: (context, _) => AppController.I.settings.showVisualizer
                 ? Column(
                     children: [
                       const SizedBox(height: 10),
@@ -344,29 +394,31 @@ class _FullPlayerState extends State<FullPlayer> {
           _grabber(),
           Expanded(child: body),
           const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          Wrap(
+            alignment: WrapAlignment.spaceEvenly,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               _roundTool(
                 Icons.format_quote_rounded,
                 _pane == _Pane.lyrics,
                 () => _toggle(_Pane.lyrics),
               ),
-              ValueListenableBuilder<bool>(
-                valueListenable: AppController.I.settings,
-                builder: (context, _, __) => _roundTool(
+              ListenableBuilder(
+                listenable: AppController.I.settings,
+                builder: (context, _) => _roundTool(
                   Icons.auto_awesome_outlined,
                   AppController.I.settings.showVisualizer,
-                  () => AppController.I.settings.showVisualizer = !AppController.I.settings.showVisualizer,
+                  () => VisualizerScreen.open(context),
                 ),
               ),
               ValueListenableBuilder<bool>(
                 valueListenable: AppController.I.backend.spatial,
                 builder: (context, spatialOn, _) => _roundTool(
                   Icons.surround_sound_outlined,
-                  spatialOn && AppController.I.backend.spatialAvailable,
+                  spatialOn && _spatialAvailable,
                   () {
-                    if (!AppController.I.backend.spatialAvailable) {
+                    if (!_spatialAvailable) {
                       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
                         const SnackBar(
                           content: Text(
@@ -455,67 +507,68 @@ class _FullPlayerState extends State<FullPlayer> {
         ],
       ),
       _Pane.queue => const QueuePanel(),
-      _Pane.artwork => Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            src.isEmpty ? '' : 'Playing from $src',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      track?.title ?? 'Not Playing',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
+      _Pane.artwork => SingleChildScrollView(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              src.isEmpty ? '' : 'Playing from $src',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        track?.title ?? 'Not Playing',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      track?.artist ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        color: Color(0x99FFFFFF),
-                        fontWeight: FontWeight.w500,
+                      const SizedBox(height: 2),
+                      Text(
+                        track?.artist ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          color: Color(0x99FFFFFF),
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              if (track != null)
-                LikeButton(track: track, size: 28, color: Colors.white70),
-              if (track != null)
-                Theme(
-                  data: ThemeData.dark(),
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(0x33FFFFFF),
-                    ),
-                    child: TrackMenu(track: track),
+                    ],
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          LyricPreview(track: track),
-          const SizedBox(height: 10),
-          const SizedBox(width: double.infinity, child: Scrubber()),
-          const SizedBox(height: 28),
+                if (track != null)
+                  LikeButton(track: track, size: 28, color: Colors.white70),
+                if (track != null)
+                  Theme(
+                    data: ThemeData.dark(),
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color(0x33FFFFFF),
+                      ),
+                      child: TrackMenu(track: track),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            LyricPreview(track: track),
+            const SizedBox(height: 10),
+            const SizedBox(width: double.infinity, child: Scrubber()),
+            const SizedBox(height: 28),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
@@ -562,6 +615,7 @@ class _FullPlayerState extends State<FullPlayer> {
           ],
         ],
       ),
+    ),
     };
     return Column(
       children: [
@@ -578,18 +632,18 @@ class _FullPlayerState extends State<FullPlayer> {
                   child: Column(
                     children: [
                       Expanded(
-                        child: AnimatedBuilder(
-                          animation: backend.frame,
-                          builder: (_, child) => Transform.scale(
-                            scale: 1 + 0.012 * backend.frame.envelope,
-                            child: child,
-                          ),
+                        child: _PulseWrapper(
+                          frame: backend.frame,
                           child: ValueListenableBuilder<double?>(
                             valueListenable: backend.blendProgress,
                             builder: (context, blend, _) {
                               final nextIdx = snap.currentIndex + 1;
-                              final hasNext = nextIdx >= 0 && nextIdx < snap.queue.length && track != null;
-                              final nextTrack = hasNext ? snap.queue[nextIdx] : null;
+                              final isLastTrack = nextIdx >= snap.queue.length;
+                              final hasNext = (nextIdx >= 0 && nextIdx < snap.queue.length) ||
+                                  (isLastTrack && snap.repeat == RepeatMode.all && track != null);
+                              final nextTrack = hasNext
+                                  ? snap.queue[isLastTrack ? 0 : nextIdx]
+                                  : null;
                               return Stack(
                                 alignment: Alignment.center,
                                 children: [
@@ -625,29 +679,31 @@ class _FullPlayerState extends State<FullPlayer> {
         ),
         SizedBox(
           width: art,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          child: Wrap(
+            alignment: WrapAlignment.spaceEvenly,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               _roundTool(
                 Icons.format_quote_rounded,
                 _pane == _Pane.lyrics,
                 () => _toggle(_Pane.lyrics),
               ),
-              ValueListenableBuilder<bool>(
-                valueListenable: AppController.I.settings,
-                builder: (context, _, __) => _roundTool(
+              ListenableBuilder(
+                listenable: AppController.I.settings,
+                builder: (context, _) => _roundTool(
                   Icons.auto_awesome_outlined,
                   AppController.I.settings.showVisualizer,
-                  () => AppController.I.settings.showVisualizer = !AppController.I.settings.showVisualizer,
+                  () => VisualizerScreen.open(context),
                 ),
               ),
               ValueListenableBuilder<bool>(
                 valueListenable: AppController.I.backend.spatial,
                 builder: (context, spatialOn, _) => _roundTool(
                   Icons.surround_sound_outlined,
-                  spatialOn && AppController.I.backend.spatialAvailable,
+                  spatialOn && _spatialAvailable,
                   () {
-                    if (!AppController.I.backend.spatialAvailable) {
+                    if (!_spatialAvailable) {
                       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
                         const SnackBar(
                           content: Text(
@@ -784,18 +840,19 @@ class _FullPlayerState extends State<FullPlayer> {
               scale: snap.isPlaying ? 1.0 : 0.86,
               duration: const Duration(milliseconds: 450),
               curve: Curves.easeOutBack,
-              child: AnimatedBuilder(
-                animation: backend.frame,
-                builder: (_, child) => Transform.scale(
-                  scale: 1 + 0.018 * backend.frame.envelope,
-                  child: child,
-                ),
+              child: _PulseWrapper(
+                frame: backend.frame,
+                scaleFactor: 0.018,
                 child: ValueListenableBuilder<double?>(
                   valueListenable: backend.blendProgress,
                   builder: (context, blend, _) {
                     final nextIdx = snap.currentIndex + 1;
-                    final hasNext = nextIdx >= 0 && nextIdx < snap.queue.length && track != null;
-                    final nextTrack = hasNext ? snap.queue[nextIdx] : null;
+                    final isLastTrack = nextIdx >= snap.queue.length;
+                    final hasNext = (nextIdx >= 0 && nextIdx < snap.queue.length) ||
+                        (isLastTrack && snap.repeat == RepeatMode.all && track != null);
+                    final nextTrack = hasNext
+                        ? snap.queue[isLastTrack ? 0 : nextIdx]
+                        : null;
                     return Stack(
                       alignment: Alignment.center,
                       children: [
@@ -1027,7 +1084,7 @@ class _FullPlayerState extends State<FullPlayer> {
             Icons.auto_awesome_outlined,
             'Visualizer',
             settings.showVisualizer,
-            () => settings.showVisualizer = !settings.showVisualizer,
+            () => VisualizerScreen.open(context),
           ),
           _toolButton(
             Icons.speaker_group_outlined,
@@ -1153,33 +1210,6 @@ class _FullPlayerState extends State<FullPlayer> {
     ),
   );
 
-  /// Next track artwork during crossfade - shows the upcoming cover fading in.
-  Widget _mixArtwork(Snapshot snap, Track? track) => ValueListenableBuilder<String?>(
-    valueListenable: AppController.I.backend.mixInfo,
-    builder: (context, v, _) {
-      if (v == null) return const SizedBox.shrink();
-      final nextIdx = snap.currentIndex + 1;
-      if (nextIdx < 0 || nextIdx >= snap.queue.length) return const SizedBox.shrink();
-      final nextTrack = snap.queue[nextIdx];
-      return AnimatedOpacity(
-        duration: const Duration(milliseconds: 500),
-        opacity: 1.0,
-        child: Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Artwork(
-              nextTrack,
-              size: 48,
-              radius: 8,
-              px: 160,
-            ),
-          ),
-        ),
-      );
-    },
-  );
-
   Widget _toolButton(
     IconData icon,
     String label,
@@ -1205,4 +1235,44 @@ class _FullPlayerState extends State<FullPlayer> {
       ),
     ),
   );
+}
+
+/// Full-screen album artwork backdrop with a dark gradient overlay for text readability.
+class _AlbumArtBackdrop extends StatelessWidget {
+  const _AlbumArtBackdrop({required this.track});
+  final Track? track;
+
+  @override
+  Widget build(BuildContext context) {
+    final art = track?.artworkUri;
+    if (art == null || art.isEmpty) {
+      return const ColoredBox(color: Colors.black);
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.network(
+          art,
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.low,
+          errorBuilder: (_, __, ___) => const ColoredBox(color: Colors.black),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.transparent,
+                Colors.black.withValues(alpha: 0.3),
+                Colors.black.withValues(alpha: 0.7),
+                Colors.black,
+              ],
+              stops: const [0.0, 0.4, 0.7, 1.0],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

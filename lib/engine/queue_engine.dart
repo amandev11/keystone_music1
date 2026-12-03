@@ -724,6 +724,9 @@ class QueueEngine {
       await incoming.play();
       if (filters)
         await incoming.setMixFilter(plan.beatMatched ? 900 : 20, 18000);
+      // Wait for incoming to actually start playing (not buffering) before crossfade begins.
+      // Prevents silent crossfade when remote track needs to buffer.
+      await incoming.playing.firstWhere((p) => p, orElse: () => false);
     } catch (_) {
       _cleanupIncoming(incoming);
       return;
@@ -749,6 +752,7 @@ class QueueEngine {
     _fadeTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
       if (gen != _gen) {
         timer.cancel();
+        blendProgress.value = null;
         return;
       }
       tick++;

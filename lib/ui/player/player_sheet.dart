@@ -249,7 +249,14 @@ class _MiniPlayer extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (track != null) _MiniAction(track: track, snap: snap),
+                if (track != null) ...[
+                  _MiniAction(track: track, snap: snap),
+                  IconButton(
+                    onPressed: () => AppController.I.playerSheetController.expand(),
+                    icon: const Icon(Icons.queue_music_rounded, size: 26),
+                    tooltip: 'Queue',
+                  ),
+                ],
                 IconButton(
                   onPressed: track == null ? null : backend.toggle,
                   icon: snap.isBuffering && !snap.isPlaying && track != null
