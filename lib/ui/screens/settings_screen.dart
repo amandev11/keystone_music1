@@ -572,7 +572,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         color: context.secondaryText,
                       ),
                     ),
-                    if (isNativeAndroid)
+                    if (isNativeAndroid(AppController.I.settings))
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(

@@ -10,7 +10,6 @@ import '../widgets/artwork.dart';
 import '../widgets/common.dart';
 import '../widgets/like_button.dart';
 import 'lyrics_view.dart';
-import 'mesh_background.dart';
 import 'player_styles.dart';
 import 'queue_view.dart';
 import 'side_panels.dart';
@@ -135,7 +134,7 @@ class _FullPlayerState extends State<FullPlayer> {
             else if (ps == PlayerStyle.bigVinyl)
               FlatBackdrop(track: track)
             else
-              MeshBackground(track: track, frame: backend.frame),
+              const ColoredBox(color: Color(0xFF0B0B14)),
             if (!blackBackground &&
                 !albumArtBackground &&
                 ps != PlayerStyle.poster &&
@@ -394,64 +393,7 @@ class _FullPlayerState extends State<FullPlayer> {
           _grabber(),
           Expanded(child: body),
           const SizedBox(height: 10),
-          Wrap(
-            alignment: WrapAlignment.spaceEvenly,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _roundTool(
-                Icons.format_quote_rounded,
-                _pane == _Pane.lyrics,
-                () => _toggle(_Pane.lyrics),
-              ),
-              ListenableBuilder(
-                listenable: AppController.I.settings,
-                builder: (context, _) => _roundTool(
-                  Icons.auto_awesome_outlined,
-                  AppController.I.settings.showVisualizer,
-                  () => VisualizerScreen.open(context),
-                ),
-              ),
-              ValueListenableBuilder<bool>(
-                valueListenable: AppController.I.backend.spatial,
-                builder: (context, spatialOn, _) => _roundTool(
-                  Icons.surround_sound_outlined,
-                  spatialOn && _spatialAvailable,
-                  () {
-                    if (!_spatialAvailable) {
-                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Spatial audio is not available on this device or platform.',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-                    AppController.I.backend.toggleSpatial();
-                  },
-                ),
-              ),
-              GestureDetector(
-                onTap: () => showOutputDialog(context),
-                child: Container(
-                  width: 84,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: const Color(0x33FFFFFF),
-                    borderRadius: BorderRadius.circular(25),
-                  ),
-                  child: const Icon(Icons.headphones_rounded, size: 24),
-                ),
-              ),
-              _roundTool(Icons.bedtime_outlined, false, () => _sleepDialog()),
-              _roundTool(
-                Icons.format_list_bulleted_rounded,
-                _pane == _Pane.queue,
-                () => _toggle(_Pane.queue),
-              ),
-            ],
-          ),
+          _roundToolRow(),
           const SizedBox(height: 14),
         ],
       ),
@@ -637,32 +579,10 @@ class _FullPlayerState extends State<FullPlayer> {
                           child: ValueListenableBuilder<double?>(
                             valueListenable: backend.blendProgress,
                             builder: (context, blend, _) {
-                              final nextIdx = snap.currentIndex + 1;
-                              final isLastTrack = nextIdx >= snap.queue.length;
-                              final hasNext = (nextIdx >= 0 && nextIdx < snap.queue.length) ||
-                                  (isLastTrack && snap.repeat == RepeatMode.all && track != null);
-                              final nextTrack = hasNext
-                                  ? snap.queue[isLastTrack ? 0 : nextIdx]
-                                  : null;
-                              return Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  PlayerArt(
-                                    style: currentPlayerStyle(),
-                                    track: track,
-                                    playing: snap.isPlaying,
-                                  ),
-                                  if (blend != null && blend > 0 && nextTrack != null)
-                                    AnimatedOpacity(
-                                      duration: const Duration(milliseconds: 100),
-                                      opacity: blend,
-                                      child: PlayerArt(
-                                        style: currentPlayerStyle(),
-                                        track: nextTrack,
-                                        playing: true,
-                                      ),
-                                    ),
-                                ],
+                              return PlayerArt(
+                                style: currentPlayerStyle(),
+                                track: track,
+                                playing: snap.isPlaying,
                               );
                             },
                           ),
@@ -679,79 +599,7 @@ class _FullPlayerState extends State<FullPlayer> {
         ),
         SizedBox(
           width: art,
-          child: Wrap(
-            alignment: WrapAlignment.spaceEvenly,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _roundTool(
-                Icons.format_quote_rounded,
-                _pane == _Pane.lyrics,
-                () => _toggle(_Pane.lyrics),
-              ),
-              ListenableBuilder(
-                listenable: AppController.I.settings,
-                builder: (context, _) => _roundTool(
-                  Icons.auto_awesome_outlined,
-                  AppController.I.settings.showVisualizer,
-                  () => VisualizerScreen.open(context),
-                ),
-              ),
-              ValueListenableBuilder<bool>(
-                valueListenable: AppController.I.backend.spatial,
-                builder: (context, spatialOn, _) => _roundTool(
-                  Icons.surround_sound_outlined,
-                  spatialOn && _spatialAvailable,
-                  () {
-                    if (!_spatialAvailable) {
-                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Spatial audio is not available on this device or platform.',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-                    AppController.I.backend.toggleSpatial();
-                  },
-                ),
-              ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    onTap: () => showOutputDialog(context),
-                    child: Container(
-                      width: 96,
-                      height: 54,
-                      decoration: BoxDecoration(
-                        color: const Color(0x33FFFFFF),
-                        borderRadius: BorderRadius.circular(27),
-                      ),
-                      child: const Icon(Icons.headphones_rounded, size: 24),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    AppController.I.settings.outputDevice == 'auto'
-                        ? 'System default'
-                        : 'Custom output',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xB3FFFFFF),
-                    ),
-                  ),
-                ],
-              ),
-              _roundTool(
-                Icons.format_list_bulleted_rounded,
-                _pane == _Pane.queue,
-                () => _toggle(_Pane.queue),
-              ),
-            ],
-          ),
+          child: _roundToolRow(),
         ),
         const SizedBox(height: 26),
       ],
@@ -789,6 +637,56 @@ class _FullPlayerState extends State<FullPlayer> {
           child: Icon(icon, size: 26),
         ),
       );
+
+  Widget _roundToolRow() {
+    final settings = AppController.I.settings;
+    return ValueListenableBuilder<bool>(
+      valueListenable: AppController.I.backend.spatial,
+      builder: (context, spatialOn, _) => Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _roundTool(
+            Icons.format_quote_rounded,
+            _pane == _Pane.lyrics,
+            () => _toggle(_Pane.lyrics),
+          ),
+          _roundTool(
+            Icons.auto_awesome_outlined,
+            settings.showVisualizer,
+            () => VisualizerScreen.open(context),
+          ),
+          _roundTool(
+            Icons.surround_sound_outlined,
+            spatialOn && _spatialAvailable,
+            () {
+              if (!_spatialAvailable) {
+                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Spatial audio is not available on this device or platform.',
+                    ),
+                  ),
+                );
+                return;
+              }
+              AppController.I.backend.toggleSpatial();
+            },
+          ),
+          _roundTool(
+            Icons.speaker_group_outlined,
+            false,
+            () => showOutputDialog(context),
+          ),
+          _roundTool(Icons.bedtime_outlined, false, () => _sleepDialog()),
+          _roundTool(
+            Icons.format_list_bulleted_rounded,
+            _pane == _Pane.queue,
+            () => _toggle(_Pane.queue),
+          ),
+        ],
+      ),
+    );
+  }
 
   // ---- Pieces -------------------------------------------------------------------------------------
 
@@ -1053,14 +951,19 @@ class _FullPlayerState extends State<FullPlayer> {
     final settings = AppController.I.settings;
     return ValueListenableBuilder<bool>(
       valueListenable: backend.spatial,
-      builder: (context, spatialOn, _) => Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
+      builder: (context, spatialOn, _) {
+        final buttons = <Widget>[
           _toolButton(
             Icons.lyrics_outlined,
             'Lyrics',
             _pane == _Pane.lyrics,
             () => _toggle(_Pane.lyrics),
+          ),
+          _toolButton(
+            Icons.auto_awesome_outlined,
+            'Visualizer',
+            settings.showVisualizer,
+            () => VisualizerScreen.open(context),
           ),
           _toolButton(
             Icons.surround_sound_outlined,
@@ -1081,12 +984,6 @@ class _FullPlayerState extends State<FullPlayer> {
             },
           ),
           _toolButton(
-            Icons.auto_awesome_outlined,
-            'Visualizer',
-            settings.showVisualizer,
-            () => VisualizerScreen.open(context),
-          ),
-          _toolButton(
             Icons.speaker_group_outlined,
             'Audio output',
             false,
@@ -1098,31 +995,18 @@ class _FullPlayerState extends State<FullPlayer> {
             AppController.I.sleepAt.value != 0,
             _sleepDialog,
           ),
-          if (backend.canMixNow && AppController.I.settings.automix)
-            _toolButton(
-              Icons.compare_arrows_rounded,
-              'Mix now',
-              false,
-              () async {
-                final ok = await backend.mixNow();
-                if (!ok && mounted) {
-                  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                    const SnackBar(
-                      content: Text('Nothing to mix into yet.'),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                }
-              },
-            ),
           _toolButton(
             Icons.queue_music_rounded,
             'Up Next',
             _pane == _Pane.queue,
             () => _toggle(_Pane.queue),
           ),
-        ],
-      ),
+        ];
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: buttons,
+        );
+      },
     );
   }
 

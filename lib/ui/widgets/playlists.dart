@@ -9,17 +9,22 @@ class UserPlaylists {
   static const likedId = 'liked';
 
   static List<Map<String, dynamic>> all() {
-    final l = AppController.I.settings.playlists;
+    final s = AppController.I.settings;
+    final l = List<Map<String, dynamic>>.from(s.playlists);
     final i = l.indexWhere((p) => p['id'] == likedId);
+    bool changed = false;
     if (i < 0) {
       l.insert(0, {
         'id': likedId,
         'name': 'Liked Songs',
         'tracks': <Map<String, dynamic>>[],
       });
+      changed = true;
     } else if (i > 0) {
       l.insert(0, l.removeAt(i));
+      changed = true;
     }
+    if (changed) s.playlists = l;
     return l;
   }
 

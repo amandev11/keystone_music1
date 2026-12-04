@@ -134,4 +134,7 @@ abstract class Backend {
   }
 
   Future<void> dispose();
+
+  /// Update the home screen / lock screen widget theme.
+  Future<void> setWidgetTheme(String name) async {}
 }

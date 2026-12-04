@@ -21,8 +21,10 @@ import 'sources/lyrics.dart';
 import 'platform/siri.dart';
 import 'platform/widget_sync.dart';
 
-bool get isNativeAndroid =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+bool isNativeAndroid(Settings settings) =>
+    !kIsWeb &&
+    defaultTargetPlatform == TargetPlatform.android &&
+    !settings.androidCompatEngine;
 
 class _Provider implements TickerProvider {
   @override
@@ -246,7 +248,7 @@ class AppController {
 
   static Future<AppController> create() async {
     final settings = await Settings.load();
-    final backend = isNativeAndroid ? NativeBackend() : DartBackend(settings);
+    final backend = isNativeAndroid(settings) ? NativeBackend() : DartBackend(settings);
     final c = AppController._(settings, backend);
     I = c;
     await backend.init();

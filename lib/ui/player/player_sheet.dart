@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app.dart';
+import '../../backend/backend.dart';
 import '../../core/models.dart';
 import '../theme/theme.dart';
 import '../widgets/artwork.dart';
@@ -281,7 +282,7 @@ class _MiniPlayer extends StatelessWidget {
   }
 }
 
-/// The mini player's extra button, chosen in Appearance: like, next, previous, add to playlist, queue or output.
+/// The mini player's extra buttons, chosen in Appearance.
 class _MiniAction extends StatelessWidget {
   const _MiniAction({required this.track, required this.snap});
   final Track track;
@@ -293,38 +294,189 @@ class _MiniAction extends StatelessWidget {
     return ListenableBuilder(
       listenable: AppController.I.settings,
       builder: (context, _) {
-        switch (AppController.I.settings.miniButton) {
-          case 'next':
-            return IconButton(
-              onPressed: snap.hasNext ? backend.next : null,
-              icon: const Icon(Icons.skip_next_rounded, size: 28),
-            );
-          case 'previous':
-            return IconButton(
-              onPressed: backend.previous,
-              icon: const Icon(Icons.skip_previous_rounded, size: 28),
-            );
-          case 'playlist':
-            return IconButton(
-              onPressed: () => addToPlaylistDialog(context, track),
-              icon: const Icon(Icons.playlist_add_rounded, size: 26),
-            );
-          case 'queue':
-            return IconButton(
-              onPressed: () => AppController.I.playerSheetController.expand(),
-              icon: const Icon(Icons.queue_music_rounded, size: 26),
-            );
-          case 'output':
-            return IconButton(
-              onPressed: () => showOutputDialog(context),
-              icon: const Icon(Icons.airplay_rounded, size: 24),
-            );
-          default:
-            return LikeButton(track: track, size: 24, color: context.accent);
-        }
+        final buttons = AppController.I.settings.miniButtons;
+        if (buttons.isEmpty) return const SizedBox.shrink();
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final btn in buttons) _buildButton(context, backend, btn),
+          ],
+        );
       },
     );
   }
+
+  Widget _buildButton(BuildContext context, Backend backend, String btn) {
+    switch (btn) {
+      case 'next':
+        return IconButton(
+          onPressed: snap.hasNext ? backend.next : null,
+          icon: const Icon(Icons.skip_next_rounded, size: 28),
+        );
+      case 'previous':
+        return IconButton(
+          onPressed: backend.previous,
+          icon: const Icon(Icons.skip_previous_rounded, size: 28),
+        );
+      case 'playlist':
+        return IconButton(
+          onPressed: () => addToPlaylistDialog(context, track),
+          icon: const Icon(Icons.playlist_add_rounded, size: 26),
+        );
+      case 'queue':
+        return IconButton(
+          onPressed: () => _showMiniQueue(context, track, snap),
+          icon: const Icon(Icons.queue_music_rounded, size: 26),
+        );
+      case 'output':
+        return IconButton(
+          onPressed: () => showOutputDialog(context),
+          icon: const Icon(Icons.airplay_rounded, size: 24),
+        );
+      default:
+        return LikeButton(track: track, size: 24, color: context.accent);
+    }
+  }
+
+  void _showMiniQueue(BuildContext context, Track track, Snapshot snap) {
+    final backend = AppController.I.backend;
+    final overlay = Overlay.of(context);
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (context) => Positioned(
+        bottom: 120,
+        left: 16,
+        right: 16,
+        child: Material(
+          color: Colors.transparent,
+          child: _MiniQueuePanel(
+            track: track,
+            snap: snap,
+            backend: backend,
+            onDismiss: () => entry.remove(),
+          ),
+        ),
+      ),
+    );
+    overlay.insert(entry);
+  }
+}
+
+/// Mini queue panel: tinted glass, shows 5 upcoming songs, swipe to dismiss.
+class _MiniQueuePanel extends StatelessWidget {
+  const _MiniQueuePanel({
+    required this.track,
+    required this.snap,
+    required this.backend,
+    required this.onDismiss,
+  });
+  final Track track;
+  final Snapshot snap;
+  final Backend backend;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onDismiss,
+    behavior: HitTestBehavior.opaque,
+    child: GestureDetector(
+      onTap: () {}, // consume taps on panel
+      child: Glass(
+        blur: 30,
+        border: true,
+        radius: BorderRadius.circular(20),
+        child: Container(
+          constraints: const BoxConstraints(maxHeight: 300),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Row(
+                  children: [
+                    const Text(
+                      'Up Next',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 22),
+                      onPressed: onDismiss,
+                    ),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: (snap.queue.length - snap.currentIndex - 1).clamp(0, 5),
+                  itemBuilder: (context, i) {
+                    final idx = snap.currentIndex + 1 + i;
+                    final t = snap.queue[idx];
+                    final isCurrent = idx == snap.currentIndex;
+                    return Dismissible(
+                      key: ValueKey('${t.mediaId}#$idx'),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        color: const Color(0xFFFA243C),
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 20),
+                        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+                      ),
+                      onDismissed: (_) => backend.remove(idx),
+                      child: InkWell(
+                        onTap: () => backend.skipTo(idx),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          child: Row(
+                            children: [
+                              Artwork(t, size: 44, radius: 6, px: 120),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      t.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
+                                        color: isCurrent ? context.accent : Colors.white,
+                                      ),
+                                    ),
+                                    Text(
+                                      t.artist,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 13, color: Color(0x99FFFFFF)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              if (snap.queue.length - snap.currentIndex - 1 > 5)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: Text(
+                    '+ ${snap.queue.length - snap.currentIndex - 6} more',
+                    style: TextStyle(fontSize: 13, color: context.secondaryText),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// BitChord-style now-playing pill for the desktop top bar.

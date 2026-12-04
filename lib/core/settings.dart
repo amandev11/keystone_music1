@@ -101,6 +101,14 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Android: play through the Dart engine instead of the native Media3 engine (needs an app restart).
+  /// Enables full source parity (Audius, etc.) on Android at the cost of native integration.
+  bool get androidCompatEngine => _prefs.getBool('androidCompatEngine') ?? false;
+  set androidCompatEngine(bool v) {
+    _prefs.setBool('androidCompatEngine', v);
+    notifyListeners();
+  }
+
   /// Spatial widening on the Dart (iOS/desktop) engine; off until the listener turns it on.
   bool get spatialDsp => _prefs.getBool('spatialDsp') ?? false;
   set spatialDsp(bool v) {
@@ -508,12 +516,21 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// What the mini player's extra button does: like, next, previous, playlist, output.
-  String get miniButton => _prefs.getString('miniButton') ?? 'like';
-  set miniButton(String v) {
-    _prefs.setString('miniButton', v);
+  /// What the mini player's extra buttons do: like, next, previous, playlist, queue, output.
+  /// Can be a comma-separated list (e.g., "like,next,queue").
+  List<String> get miniButtons {
+    final v = _prefs.getString('miniButtons') ?? 'like';
+    return v.split(',').where((e) => e.isNotEmpty).toList();
+  }
+
+  set miniButtons(List<String> v) {
+    _prefs.setString('miniButtons', v.join(','));
     notifyListeners();
   }
+
+  /// @deprecated Use [miniButtons] instead.
+  String get miniButton => miniButtons.firstOrNull ?? 'like';
+  set miniButton(String v) => miniButtons = [v];
 
   /// Home-screen widget look: minimal, classic, gradient, glass, vinyl, neon.
   String get widgetTheme => _prefs.getString('widgetTheme') ?? 'classic';
@@ -621,7 +638,7 @@ class Settings extends ChangeNotifier {
   }
 
   /// Background shared by every full-screen player style.
-  String get playerBackground => _prefs.getString('playerBackground') ?? 'coverColours';
+  String get playerBackground => _prefs.getString('playerBackground') ?? 'albumArt';
   set playerBackground(String v) => _set('playerBackground', v);
 
   // Custom style choices (only used while the Custom style is selected).

@@ -377,13 +377,6 @@ class AppearanceScreen extends StatelessWidget {
                   children: [
                     _chip(
                       context,
-                      'Cover colours',
-                      s.playerBackground == 'coverColours',
-                      () => s.playerBackground = 'coverColours',
-                      Icons.palette_outlined,
-                    ),
-                    _chip(
-                      context,
                       'Album art',
                       s.playerBackground == 'albumArt',
                       () => s.playerBackground = 'albumArt',

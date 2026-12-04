@@ -58,7 +58,7 @@ ImageProvider? artworkProvider(Track? t, {int px = 512}) {
     final f = fileArt(uri);
     if (f != null) return f;
   }
-  if (isNativeAndroid) return NativeArtworkProvider(uri, px);
+  if (isNativeAndroid(AppController.I.settings)) return NativeArtworkProvider(uri, px);
   return null;
 }
 

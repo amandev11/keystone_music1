@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'app.dart';
+import 'core/settings.dart';
 import 'ui/shell.dart';
 import 'ui/theme/styles.dart';
 import 'ui/theme/theme.dart';
@@ -50,8 +51,10 @@ class _BootState extends State<_Boot> {
   late Future<void> _ready = _start();
 
   Future<void> _start() async {
-    // libmpv is only used on desktop/iOS; Android plays through the native Media3 engine.
-    if (!kIsWeb && !isNativeAndroid) {
+    // libmpv is only used on desktop/iOS; Android plays through the native Media3 engine
+    // unless androidCompatEngine is enabled.
+    final settings = await Settings.load();
+    if (!kIsWeb && !isNativeAndroid(settings)) {
       try {
         MediaKit.ensureInitialized();
       } catch (e, s) {

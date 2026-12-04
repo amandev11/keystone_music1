@@ -377,6 +377,91 @@ Future<T?> _menu<T>(
   );
 }
 
+/// Opens a rounded multi-select menu next to [anchor]. Returns list of selected values.
+Future<List<T>?> _multiMenu<T>(
+  BuildContext anchor,
+  List<(T, IconData, String)> items,
+  List<T> selected,
+) {
+  if (isApple(anchor)) {
+    return showCupertinoModalPopup<List<T>>(
+      context: anchor,
+      builder: (ctx) => CupertinoActionSheet(
+        title: const Text('Select buttons'),
+        message: const Text('Tap to toggle, drag to reorder'),
+        actions: [
+          for (final it in items)
+            CupertinoActionSheetAction(
+              isDefaultAction: selected.contains(it.$1),
+              onPressed: () {
+                final newSel = List<T>.from(selected);
+                if (newSel.contains(it.$1)) {
+                  newSel.remove(it.$1);
+                } else {
+                  newSel.add(it.$1);
+                }
+                Navigator.of(ctx).pop(newSel);
+              },
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (selected.contains(it.$1)) ...[
+                    const Icon(CupertinoIcons.checkmark_alt, size: 18),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(child: Text(it.$3)),
+                ],
+              ),
+            ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.of(ctx).pop(selected),
+          child: const Text('Done'),
+        ),
+      ),
+    );
+  }
+  final box = anchor.findRenderObject() as RenderBox;
+  final overlay = Overlay.of(anchor).context.findRenderObject() as RenderBox;
+  final topLeft = box.localToGlobal(
+    Offset(24, box.size.height * 0.55),
+    ancestor: overlay,
+  );
+  final bottomRight = box.localToGlobal(
+    box.size.bottomRight(Offset.zero),
+    ancestor: overlay,
+  );
+  return showMenu<List<T>>(
+    context: anchor,
+    position: RelativeRect.fromRect(
+      Rect.fromPoints(topLeft, bottomRight),
+      Offset.zero & overlay.size,
+    ),
+    color: anchor.isDark ? const Color(0xFF2A2A2D) : Colors.white,
+    elevation: 12,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+    items: [
+      for (final it in items)
+        PopupMenuItem<List<T>>(
+          value: selected.contains(it.$1)
+              ? selected.where((e) => e != it.$1).toList()
+              : [...selected, it.$1],
+          height: 52,
+          child: Row(
+            children: [
+              Icon(it.$2, size: 24),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(it.$3, style: const TextStyle(fontSize: 17)),
+              ),
+              if (selected.contains(it.$1)) const Icon(Icons.check_rounded, size: 24),
+            ],
+          ),
+        ),
+    ],
+  );
+}
+
 // ---- Profile ---------------------------------------------------------------------------------------
 
 class ProfileHubScreen extends StatelessWidget {
@@ -621,10 +706,6 @@ class AppearanceHub extends StatelessWidget {
         (i) => i.id == s.iconId,
         orElse: () => appIcons.firstWhere((i) => i.id == defaultIconId),
       );
-      final mini = _minis.firstWhere(
-        (m) => m.$1 == s.miniButton,
-        orElse: () => _minis.first,
-      );
       final cur = currentUiStyle();
       return _Page(
         title: 'Appearance',
@@ -677,11 +758,15 @@ class AppearanceHub extends StatelessWidget {
                 builder: (ctx) => _Tile(
                   icon: Icons.favorite_border_rounded,
                   color: const Color(0xFF30B8C9),
-                  title: 'Mini player button',
-                  value: mini.$3.split(' ').first,
+                  title: 'Mini player buttons',
+                  value: s.miniButtons.isEmpty
+                      ? 'None'
+                      : s.miniButtons
+                          .map((m) => _minis.firstWhere((x) => x.$1 == m, orElse: () => _minis.first).$3)
+                          .join(', '),
                   onTap: () async {
-                    final pick = await _menu<String>(ctx, _minis, s.miniButton);
-                    if (pick != null) s.miniButton = pick;
+                    final picks = await _multiMenu<String>(ctx, _minis, s.miniButtons);
+                    if (picks != null && picks.isNotEmpty) s.miniButtons = picks;
                   },
                 ),
               ),
@@ -1407,6 +1492,7 @@ class AudioHub extends StatelessWidget {
       final b = c.backend;
       final mode = !s.automix ? 0 : (s.crossfadeOnly ? 1 : 2);
       final ios = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+      final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
       return _Page(
         title: 'Audio',
         children: [
@@ -1632,9 +1718,19 @@ class AudioHub extends StatelessWidget {
                     onChanged: (v) => s.iosCompatEngine = v,
                   ),
                 ),
+              if (android)
+                _Tile(
+                  icon: Icons.memory_rounded,
+                  color: const Color(0xFF636366),
+                  title: 'Compatibility engine (Dart backend)',
+                  trailing: AppSwitch(
+                    value: s.androidCompatEngine,
+                    onChanged: (v) => s.androidCompatEngine = v,
+                  ),
+                ),
             ],
-            footer: ios
-                ? 'Compatibility engine uses the older mpv player. Restart the app after changing it.'
+            footer: (ios || android)
+                ? 'Compatibility engine uses the Dart player for full source parity. Restart the app after changing it.'
                 : null,
           ),
           _Section(

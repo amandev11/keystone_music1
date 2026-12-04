@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:audio_service/audio_service.dart' as svc;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../core/models.dart';
 import '../core/settings.dart';
@@ -356,6 +357,11 @@ class DartBackend implements Backend {
   }
 
   // ---- Not available off Android ----------------------------------------------------------------
+
+  @override
+  Future<void> setWidgetTheme(String name) async {
+    const MethodChannel('aurora/widget').invokeMethod('widgetTheme', {'name': name});
+  }
 
   @override
   Future<bool> spatialAvailable() async => engine.spatialSupported;

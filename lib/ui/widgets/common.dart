@@ -232,11 +232,6 @@ class TrackMenu extends StatelessWidget {
         () => UserPlaylists.toggleLike(track),
       ),
       _MenuEntry(
-        Icons.playlist_play_rounded,
-        'Play Next',
-        () => backend.playNext(track),
-      ),
-      _MenuEntry(
         Icons.queue_music_rounded,
         'Add to Queue',
         () => backend.addToQueue(track),
