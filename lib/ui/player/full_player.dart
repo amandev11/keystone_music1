@@ -642,9 +642,8 @@ class _FullPlayerState extends State<FullPlayer> {
     final settings = AppController.I.settings;
     return ValueListenableBuilder<bool>(
       valueListenable: AppController.I.backend.spatial,
-      builder: (context, spatialOn, _) => Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
+      builder: (context, spatialOn, _) {
+        final buttons = [
           _roundTool(
             Icons.format_quote_rounded,
             _pane == _Pane.lyrics,
@@ -683,8 +682,13 @@ class _FullPlayerState extends State<FullPlayer> {
             _pane == _Pane.queue,
             () => _toggle(_Pane.queue),
           ),
-        ],
-      ),
+        ];
+        return Row(
+          children: [
+            for (final button in buttons) Expanded(child: button),
+          ],
+        );
+      },
     );
   }
 

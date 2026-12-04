@@ -105,8 +105,9 @@ void main() {
         expect(slider.min, style == PlayerStyle.bigVinyl ? 0.6 : 0.8);
         expect(slider.max, style == PlayerStyle.bigVinyl ? 1.6 : 1.15);
       }
-      expect(find.text('Cover colours'), findsNWidgets(2));
+      expect(find.text('Album art'), findsOneWidget);
       expect(find.text('Black'), findsOneWidget);
+      expect(find.text('Cover colours'), findsOneWidget);
     }
   });
 

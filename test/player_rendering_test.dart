@@ -8,8 +8,6 @@ import 'package:aurora_music/ui/widgets/apple.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverNavigationBar;
 import 'package:aurora_music/ui/player/full_player.dart';
 import 'package:aurora_music/ui/player/sheet_controller.dart';
-import 'package:aurora_music/ui/player/mesh_background.dart';
-import 'package:aurora_music/ui/player/player_styles.dart';
 import 'package:aurora_music/ui/theme/styles.dart';
 import 'package:aurora_music/ui/widgets/particle_grid.dart';
 import 'package:flutter/material.dart';
@@ -130,20 +128,16 @@ void main() {
       expect(stack.children.first, isA<ColoredBox>());
       expect((stack.children.first as ColoredBox).color, Colors.black);
       expect(find.byType(ParticleGrid), findsNothing);
-      settings.playerBackground = 'coverColours';
+      settings.playerBackground = 'albumArt';
       await tester.pump();
-      if (style == PlayerStyle.retroCd) {
-        // Retro CD now uses artwork-derived backdrop (MeshBackground)
-        expect(find.byType(MeshBackground), findsOneWidget);
-      } else if (style == PlayerStyle.poster) {
-        expect(find.byType(PosterBackdrop), findsOneWidget);
-      } else if (style == PlayerStyle.grain) {
-        expect(find.byType(GrainBackdrop), findsOneWidget);
-      } else if (style == PlayerStyle.bigVinyl) {
-        expect(find.byType(FlatBackdrop), findsOneWidget);
-      } else {
-        expect(find.byType(MeshBackground), findsOneWidget);
-      }
+      final albumArtStack = tester.widget<Stack>(find.descendant(
+        of: find.byType(FullPlayer),
+        matching: find.byType(Stack),
+      ).first);
+      expect(
+        albumArtStack.children.first.runtimeType.toString(),
+        '_AlbumArtBackdrop',
+      );
     }
     await tester.pumpWidget(const SizedBox.shrink());
     sheet.dispose();
